@@ -1,0 +1,88 @@
+# DEPLOYMENT
+
+## 1. Frontend (Vercel or any Node host)
+
+The app needs **no secrets** to run in demo mode.
+
+```bash
+pnpm install
+pnpm check            # lint, typecheck, unit tests, forge tests, production build
+```
+
+Vercel: import the repo, framework *Next.js*, install `pnpm install`, build `pnpm build`. Set at least:
+
+| Variable | Value |
+|---|---|
+| `NEXT_PUBLIC_APP_URL` | your production URL (metadata + OG) |
+| `LYCHEE_DEMO_SECRET` | random 32+ bytes (`openssl rand -hex 32`) |
+| `ELYSIUM_RPC_URL_SERVER` | provider RPC with key (server-only), recommended |
+| `NEXT_PUBLIC_X_URL` | official X account, once it exists |
+
+Everything else defaults safely (see `.env.example`). Rate limiting is in-memory per instance; add a shared store (Upstash) if you scale out.
+
+Self-hosting: `pnpm build && pnpm start` behind a reverse proxy that sets `x-forwarded-for`.
+
+### Optional: WalletConnect
+Install `@walletconnect/ethereum-provider`, add `walletConnect({ projectId: process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID })` to `lib/blockchain/wagmi.ts`. Browser-extension wallets already work via EIP-6963.
+
+## 2. Contracts
+
+### Local end-to-end (Anvil)
+
+```bash
+anvil
+pnpm contracts:build
+forge script contracts/script/Deploy.s.sol --tc Deploy --rpc-url local --broadcast \
+  --unlocked --sender 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+```
+
+This deploys `HashChainRandomness`, `LycheeMachine` and three funded mock tokens. Paid pulls stay off. To exercise a full pull locally:
+
+```bash
+M=<LycheeMachine>; R=<HashChainRandomness>; A=0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+cast send $M "setPaidPullsEnabled(bool)" true --rpc-url local --unlocked --from $A
+cast send $M "pull(bytes32)" 0x01 --value 0.03ether --rpc-url local --unlocked --from $A
+# local chain secret is keccak("lychee-local-only") iterated; reveal chain[999]:
+SEED=$(node -e 'const {keccak256,stringToBytes}=require("viem");let s=keccak256(stringToBytes("lychee-local-only"));const c=[s];for(let i=0;i<1000;i++){s=keccak256(s);c.push(s)}console.log(c[999])')
+cast send $R "reveal(bytes32)" $SEED --rpc-url local --unlocked --from $A
+NEXT_PUBLIC_CHAIN_ID=31337 ELYSIUM_RPC_URL_SERVER=http://127.0.0.1:8545 MACHINE_ADDRESS=$M pnpm ops
+LYCHEE_LOCAL_MACHINE=$M pnpm test     # runs the onchain reader integration test
+```
+
+Point the app at it with `NEXT_PUBLIC_NETWORK=local`, `NEXT_PUBLIC_MACHINE_ADDRESS=$M`, `NEXT_PUBLIC_APP_MODE=testnet`.
+
+### Testnet (Elysium 99801)
+
+```bash
+cast wallet import lychee-deployer --interactive          # encrypted keystore, never a raw key
+node scripts/hashchain.mjs 10000 > .secrets/chain.json      # keep offline; prints the head
+CHAIN_HEAD=<head> forge script contracts/script/Deploy.s.sol --tc Deploy \
+  --rpc-url elysium_testnet --broadcast --account lychee-deployer
+```
+
+Then: grant roles to separate operator/pauser keys, list and fund testnet reward tokens, run a reveal service that reads `.secrets/chain.json` and calls `reveal` for each `RandomnessRequested`, set the app env (`NEXT_PUBLIC_NETWORK=testnet`, machine address, deploy block).
+
+### Mainnet (Elysium 99901) — **requires explicit authorisation**
+
+Do not proceed until every box in SECURITY.md's launch gate is checked and the authorisation is written down. The deploy script refuses chain 99901 unless `LYCHEE_ALLOW_MAINNET=I_UNDERSTAND`. Use a provider RPC (not Montra's — it refuses non-Montra contracts). The admin role must be a multisig. Deployment never enables paid pulls; that is a separate, separately-authorised admin transaction after funding.
+
+Verify sources on the explorer's *Verify contract* page (`https://elysium.kinetiq.xyz/verify-contract`).
+
+## 3. Operations
+
+```bash
+pnpm ops             # read-only health: chain ID, config, pause, tier cover, inventory vs balances, events, market freshness
+pnpm verify:tokens   # re-verify registry tokens onchain + against Montra
+```
+
+State changes (fund, withdraw, pause, enable) are Foundry/Safe transactions from authorised roles only. The web app has no admin surface by design — privileged credentials never touch the frontend.
+
+## 4. Regenerating assets
+
+```bash
+pnpm artwork                 # landscapes → public/artwork (deterministic)
+pnpm brand                   # emblem/wordmark SVGs → public/brand, app/icon.svg
+pnpm dev &                   # then, with the server up:
+pnpm brand:render http://localhost:3000   # machine PNG/SVG, capsules, favicons, OG, social
+pnpm screenshots http://localhost:3000 docs/screenshots
+```
