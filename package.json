@@ -24,7 +24,8 @@
     "revealer": "node services/revealer/revealer.mjs",
     "keeper": "node services/keeper/keeper.mjs",
     "restock": "node services/restock/restock.mjs",
-    "sync:top15": "node scripts/sync-top15.mjs"
+    "sync:top15": "node scripts/sync-top15.mjs",
+    "keeper:railway-env": "node scripts/railway-env.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.3.1",

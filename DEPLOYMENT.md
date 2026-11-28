@@ -91,6 +91,19 @@ pnpm verify:tokens   # re-verify registry tokens onchain + against Montra
 
 State changes (fund, withdraw, pause, enable) are Foundry/Safe transactions from authorised roles only. The web app has no admin surface by design — privileged credentials never touch the frontend.
 
+### Hosted keeper (Railway)
+
+The keeper (revealer + restock) must run nonstop, which Vercel can't do. It runs as one Railway service built from `services/keeper/Dockerfile` (`railway.json`: Dockerfile build, one replica, always restart). Only the keeper ships in the image.
+
+Configuration comes from the service's variables instead of `~/.lychee/keeper.env`:
+
+1. `pnpm keeper:railway-env` writes `~/.lychee/railway.env` (mode 600): the keeper.env addresses and limits, `RESTOCK_STATE_FILE=/data/restock-ledger.json`, `CHAIN_ROOT` + `CHAIN_LENGTH` (the revealer rebuilds the chain in memory and checks it against the onchain head at startup), and the ops keystore and password as base64 (`KEEPER_KEYSTORE_B64`, `KEEPER_KEYSTORE_PASSWORD_B64`). It verifies the keystore unlocks to `RESTOCK_ADDRESS` and the root rebuilds the committed head. Never print or commit this file; delete it after pasting.
+2. Railway → New Project → Deploy from GitHub → this repo. Add a **Volume** mounted at `/data` (keeps the daily spend cap across restarts).
+3. Variables → Raw Editor: paste the file, plus `KEEPER_DRY_RUN=1` for the first boot. Logs should show `DRY RUN`, `revealer started … remaining`, `restock started` and a `restock run`.
+4. Stop any other keeper (a second copy would double-buy), remove `KEEPER_DRY_RUN`, and let it redeploy.
+
+Whoever can read these variables can sign as the ops wallet and predict outcomes: keep 2FA on the Railway account and limit who has access. If the keeper is down, pulls stay pending and players can refund after `settlementTimeout` (1 hour).
+
 ## 4. Regenerating assets
 
 ```bash

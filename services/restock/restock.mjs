@@ -63,6 +63,9 @@ const TIERS = ["common", "rare", "legendary"];
 const MONTRA_REGISTRY = "0xF1E2FA75422F889e565F3142bdbf60B28dce2aa7";
 
 function loadAccount() {
+  if (process.env.RESTOCK_KEYSTORE_JSON) {
+    return privateKeyToAccount(decryptKeystore(process.env.RESTOCK_KEYSTORE_JSON, env("RESTOCK_KEYSTORE_PASSWORD")));
+  }
   if (process.env.RESTOCK_KEYSTORE) {
     const pw = readFileSync(env("RESTOCK_KEYSTORE_PASSWORD_FILE"), "utf8").trim();
     return privateKeyToAccount(decryptKeystore(readFileSync(process.env.RESTOCK_KEYSTORE, "utf8"), pw));

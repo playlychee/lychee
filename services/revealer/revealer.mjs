@@ -11,8 +11,11 @@
  *   REVEALER_EXPECTED_CHAIN_ID  refuse to run on any other chain (e.g. 99801, 99901, 31337)
  *   RANDOMNESS_ADDRESS          HashChainRandomness contract
  *   CHAIN_FILE                  JSON from scripts/hashchain.mjs ({ chain: [...] }) — keep offline/secret
+ *   CHAIN_ROOT + CHAIN_LENGTH   …or the chain's secret root (chain[0]) and length; the chain is
+ *                               rebuilt in memory (hosted keepers, where there is no file)
  *   REVEALER_KEYSTORE           path to an encrypted v3 keystore (preferred)…
  *   REVEALER_KEYSTORE_PASSWORD_FILE  …and a file holding its password
+ *   REVEALER_KEYSTORE_JSON + REVEALER_KEYSTORE_PASSWORD  …or the keystore and password as values
  *   REVEALER_PRIVATE_KEY        …or a raw key injected by a secret manager (never commit)
  *   POLL_MS (default 2000), HEALTH_PORT (optional), MIN_BALANCE_WEI (default 0.01 HYPE)
  *
@@ -63,6 +66,15 @@ export function loadChain(path) {
   return chain;
 }
 
+/** Rebuild the chain from its secret root: chain[0] = root, chain[i] = keccak(chain[i-1]). */
+export function chainFromRoot(root, length) {
+  if (!/^0x[0-9a-fA-F]{64}$/.test(root)) throw new Error("CHAIN_ROOT must be a 32-byte hex value");
+  if (!Number.isInteger(length) || length < 1 || length > 1_000_000) throw new Error("CHAIN_LENGTH must be 1..1,000,000");
+  const chain = [root.toLowerCase()];
+  for (let i = 1; i <= length; i++) chain.push(keccak256(chain[i - 1]));
+  return chain;
+}
+
 /** Given the current onchain head, the seed to reveal next and how many remain. */
 export function nextSeed(chain, head) {
   const i = chain.findIndex((x) => x.toLowerCase() === head.toLowerCase());
@@ -72,6 +84,9 @@ export function nextSeed(chain, head) {
 }
 
 function loadAccount() {
+  if (process.env.REVEALER_KEYSTORE_JSON) {
+    return privateKeyToAccount(decryptKeystore(process.env.REVEALER_KEYSTORE_JSON, env("REVEALER_KEYSTORE_PASSWORD")));
+  }
   if (process.env.REVEALER_KEYSTORE) {
     const pw = readFileSync(env("REVEALER_KEYSTORE_PASSWORD_FILE"), "utf8").trim();
     return privateKeyToAccount(decryptKeystore(readFileSync(process.env.REVEALER_KEYSTORE, "utf8"), pw));
@@ -83,17 +98,18 @@ async function main() {
   const rpc = env("REVEALER_RPC_URL");
   const expected = Number(env("REVEALER_EXPECTED_CHAIN_ID"));
   const address = env("RANDOMNESS_ADDRESS");
-  const chainFile = env("CHAIN_FILE");
+  const chainRoot = process.env.CHAIN_ROOT;
+  const chainFile = chainRoot ? null : env("CHAIN_FILE");
   const pollMs = Number(env("POLL_MS", "2000"));
   const minBalance = BigInt(env("MIN_BALANCE_WEI", String(10n ** 16n)));
-  if (!existsSync(chainFile)) throw new Error(`chain file not found: ${chainFile}`);
+  if (chainFile && !existsSync(chainFile)) throw new Error(`chain file not found: ${chainFile}`);
 
   const chainDef = defineChain({ id: expected, name: `chain-${expected}`, nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 }, rpcUrls: { default: { http: [rpc] } } });
   const pub = createPublicClient({ chain: chainDef, transport: http(rpc, { timeout: 15_000, retryCount: 3 }) });
   const actual = await pub.getChainId();
   if (actual !== expected) throw new Error(`RPC is on chain ${actual}, expected ${expected}`);
 
-  const chain = loadChain(chainFile);
+  const chain = chainRoot ? chainFromRoot(chainRoot, Number(env("CHAIN_LENGTH"))) : loadChain(chainFile);
   const account = DRY ? null : loadAccount();
   const wallet = account ? createWalletClient({ account, chain: chainDef, transport: http(rpc, { timeout: 30_000 }) }) : null;
 
@@ -104,7 +120,10 @@ async function main() {
   }
 
   const state = { started: Date.now(), revealed: 0, lastReveal: null, lastError: null, pending: 0n, remaining: null, signer: account?.address ?? null };
-  log("info", "revealer started", { chainId: actual, randomness: address, signer: state.signer, chainLength: chain.length - 1, once: ONCE, dryRun: DRY });
+  // Fail at startup (not on the first pull) if this chain isn't the one committed onchain.
+  const committed = nextSeed(chain, await pub.readContract({ address, abi, functionName: "head" }));
+  state.remaining = committed.remaining;
+  log("info", "revealer started", { chainId: actual, randomness: address, signer: state.signer, chainLength: chain.length - 1, remaining: committed.remaining, once: ONCE, dryRun: DRY });
 
   if (process.env.HEALTH_PORT) {
     createServer((_, res) => {

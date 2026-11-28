@@ -51,3 +51,6 @@ broadcast/
 !.env.example
 .secrets/
 .next-e2e/
+
+# hosted keeper secrets (generated)
+railway.env

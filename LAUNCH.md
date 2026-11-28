@@ -88,7 +88,7 @@ Check the planned swaps: amounts per token, total under 0.35 HYPE, and only MONT
 pnpm keeper
 ```
 
-On its first run it buys the starting inventory, then restocks every 10 minutes from proceeds. Vercel can't host it. This Mac works to start with, but it must stay awake and online; move it to a small server soon. If the keeper stops, pulls stay pending and players can reclaim after one hour.
+On its first run it buys the starting inventory, then restocks every 10 minutes from proceeds. Vercel can't host it. This Mac works to start with, but it must stay awake and online; for 24/7 operation run it on Railway (DEPLOYMENT.md → Hosted keeper). If the keeper stops, pulls stay pending and players can reclaim after one hour.
 
 Check the machine is open: `NEXT_PUBLIC_MACHINE_ADDRESS=$MACHINE pnpm ops`. Every tier should be above 0.
 

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { keccak256, toHex } from "viem";
 import { generatePrivateKey } from "viem/accounts";
 import { decryptKeystore } from "@/services/revealer/keystore.mjs";
-import { loadChain, nextSeed } from "@/services/revealer/revealer.mjs";
+import { chainFromRoot, loadChain, nextSeed } from "@/services/revealer/revealer.mjs";
 
 function makeChain(n: number) {
   const c: `0x${string}`[] = [toHex(randomBytes(32))];
@@ -35,6 +35,12 @@ describe("hash chain", () => {
   });
   it("refuses a head that is not in the file", () => {
     expect(() => nextSeed(makeChain(3), toHex(randomBytes(32)))).toThrow(/not in this chain/);
+  });
+  it("rebuilds the same chain from its root (hosted keeper)", () => {
+    const chain = makeChain(6);
+    expect(chainFromRoot(chain[0], 6)).toEqual(chain.map((x) => x.toLowerCase()));
+    expect(() => chainFromRoot("0x1234", 6)).toThrow(/32-byte/);
+    expect(() => chainFromRoot(chain[0], 0)).toThrow(/CHAIN_LENGTH/);
   });
 });
 
