@@ -21,7 +21,10 @@
     "verify:tokens": "node scripts/verify-tokens.mjs",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:contracts && pnpm build",
     "test:onchain": "node scripts/onchain-e2e.mjs",
-    "revealer": "node services/revealer/revealer.mjs"
+    "revealer": "node services/revealer/revealer.mjs",
+    "keeper": "node services/keeper/keeper.mjs",
+    "restock": "node services/restock/restock.mjs",
+    "sync:top15": "node scripts/sync-top15.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.3.1",

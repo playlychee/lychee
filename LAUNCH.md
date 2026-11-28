@@ -1,122 +1,96 @@
-# LAUNCH — Elysium mainnet runbook
+# LAUNCH — Elysium mainnet runbook (automated)
 
-Authorised by the owner on 2026-11-28: paid pulls live now, deployer wallet as admin for now, fresh Lychee wallets. Outstanding and disclosed on the site: no independent audit, operator hash-chain randomness, single admin key, no legal review, no spending limits or self-exclusion.
+Owner decisions on 2026-11-28:
+- Paid pulls live now, at **0.01 HYPE** per pull.
+- Rewards are **Montra's top 15** as a fixed snapshot (`pnpm sync:top15 --write` to refresh).
+- About **$25 of starting inventory** with the rest kept as reserve.
+- **Restocking is automated** from pull proceeds.
+- The deployer wallet is admin for now.
 
-**Rehearsed** on a fork of Elysium mainnet with `node scripts/fork-rehearsal.mjs --pulls 40`. It covered deploy, list and fund of all 14 real tokens, exact transfers in and out, 40 of 40 pulls settled, and claims exact. The per-token test is `ELYSIUM_FORK_RPC=https://rpc.elysium.kinetiq.xyz forge test --match-contract RewardTokensFork -vv`.
+Still outstanding, and disclosed on the site: no independent audit, operator hash-chain randomness, a single admin key, no legal review, and no spending limits or self-exclusion.
 
-Every command runs from the repo root. Keys never leave your Mac, and you type every password yourself.
+**Rehearsed** on a fork of Elysium mainnet against Montra's real pools (`node scripts/fork-automation.mjs --budget 0.45 --pulls 60`):
 
-## Costs (measured on the fork, base fee 0.5 gwei, HYPE ≈ $63)
+- The restock service bought all 15 tokens and deposited 35 capsules for **0.28 HYPE**.
+- **60 of 60** pulls settled.
+- Three automatic restocks swept the proceeds and refilled every tier. The machine ended full and open.
 
-| Step | Gas | HYPE |
-|---|---|---|
-| Deploy (5 tx) | 4.5M | ≈ 0.0023 |
-| List + fund 14 rewards (42 tx) | 4.1M | ≈ 0.0021 |
-| Enable paid pulls | 30k | ≈ 0.00002 |
-| Each player pull (player pays) | ~240k | ≈ 0.00012 |
-| Each reveal (reveal wallet pays) | ~162k | ≈ 0.00008 |
+Every token transfers in and out exactly (`ELYSIUM_FORK_RPC=https://rpc.elysium.kinetiq.xyz forge test --match-contract RewardTokensFork -vv`).
 
-Fund the deployer with **0.05 HYPE** and the reveal wallet with **0.2 HYPE**. That covers about 2,500 reveals.
+## Wallets
 
-Reward inventory at the current `rewards.json` (the demo allocation, ≈ $1,150 at today's prices) needs these tokens in the deployer wallet before step 5:
-
-| Token | Amount | Token | Amount |
+| Wallet | Address | Holds | Can |
 |---|---|---|---|
-| MONTRA | 7,200 | TAIL | 90,000 |
-| LiquidV | 30,000 | JELLY | 108,000 |
-| BLOB | 80,000 | PANTHEON | 150,000 |
-| EACCAT | 120,000 | TOKOS | 150,000 |
-| NUM | 140,000 | AGI | 240,000 |
-| CHAMELEON | 160,000 | LEASH | 300,000 |
-| | | KORILA | 300,000 |
-| | | ETHEL | 480,000 |
+| `lychee-deployer` (admin) | `0xa09a7CDEF86baEaAf8FBF52AD2707fd713bBd5dD` | The reserve | Everything: config, pause, withdraw. Use it only for setup and emergencies |
+| `lychee-revealer` (ops, hot) | `0xad0Ee4AcD34B2d06001078EC351C7d981113D19A` | The working float + proceeds | Reveal pulls; top up **existing** rewards; sweep proceeds to itself. It **cannot** withdraw inventory, change odds, pause, or touch escrow |
 
-To fund a smaller first batch, run `node scripts/rewards-config.mjs --capsule-scale 0.25` and buy a quarter of each amount. The machine needs at least one capsule in **every** tier to open, and it closes rather than re-weighting if any tier empties.
+The ops wallet's keystore password is in `~/.lychee/secrets/revealer.pw`. The hash chain is in `~/.lychee/secrets/mainnet-chain.json`. Both are owner-only and outside iCloud.
 
-## 1. Create the wallets
+## Money plan (HYPE ≈ $62.7)
 
-```bash
-cast wallet new ~/.foundry/keystores lychee-deployer
-```
-```bash
-cast wallet new ~/.foundry/keystores lychee-revealer
-```
-```bash
-cast wallet address --account lychee-deployer && cast wallet address --account lychee-revealer
-```
+| | HYPE | ≈ USD |
+|---|---|---|
+| Deployer now | 1.71 | $107 |
+| → send to ops wallet for starting inventory + gas (step 3) | 0.25 | $16 |
+| Ops wallet after top-up (has 0.236) | ≈ 0.49 | $31 |
+| of which starting inventory (capped by `MAX_SPEND_PER_RUN_HYPE=0.35`) | ≈ 0.30 | ≈ $19 |
+| of which kept for gas (`RESERVE_HYPE`, never spent on tokens) | 0.05 | $3 |
+| **Deployer reserve, untouched by automation** | ≈ 1.45 | ≈ $91 |
 
-Store the reveal wallet's password where the reveal service can read it, outside iCloud and owner-only:
+**MONTRA and BLOB** are priced in **KNTQ**, and there's no HYPE→KNTQ pool on Elysium. Until the ops wallet holds some KNTQ (bought on HyperEVM and bridged), the service lists them but can't fund them. The machine still opens: LiquidV covers Legendary and three tokens cover Rare. The site shows MONTRA and BLOB as "not funded". About 6 KNTQ (≈ $1.30) covers their first capsules, and the service converts it automatically.
 
-```bash
-read -s "?lychee-revealer password: " P && printf %s "$P" > ~/.lychee/secrets/revealer.pw && chmod 600 ~/.lychee/secrets/revealer.pw && unset P
-```
+**What the platform can lose:** at most the tokens deposited, plus gas. The contract can never pay out more than its inventory, and closes rather than overpaying. Average payout is ≈ 94% of the price at the time of the snapshot, so over many pulls Lychee keeps roughly 6% before swap fees (~3%) and gas. Token prices move, and a run of Legendary hits can empty a tier; the machine then closes until the next restock (every 10 minutes).
 
-## 2. Fund the wallets
-
-- Bridge or send HYPE on Elysium: **0.05** to the deployer and **0.2** to the reveal wallet.
-- Buy the reward tokens in the table above with the **deployer** address, for example on Montra. Lychee never trades for you.
-- Check: `ELYSIUM_RPC=https://rpc.elysium.kinetiq.xyz` then `cast balance --ether $(cast wallet address --account lychee-deployer) --rpc-url $ELYSIUM_RPC`
-
-Use a provider RPC for writes if you have one (`https://elysium-mainnet.g.alchemy.com/v2/<key>`). The public Kinetiq RPC is shared and rate-limited. **Never** use `rpc.montramarkets.xyz`: it refuses Lychee transactions.
-
-## 3. Deploy
-
-The hash chain is already generated at `~/.lychee/secrets/mainnet-chain.json`: 100,000 pulls before rotation. Only its head goes onchain.
+## 1. Deploy (asks for the deployer password)
 
 ```bash
 export ELYSIUM_RPC=https://rpc.elysium.kinetiq.xyz
 ```
 ```bash
-LYCHEE_ALLOW_MAINNET=I_UNDERSTAND \
-CHAIN_HEAD=$(node -e 'console.log(require(process.env.HOME+"/.lychee/secrets/mainnet-chain.json").head)') \
-REVEALER_ADDRESS=$(cast wallet address --account lychee-revealer) \
-PULL_PRICE_WEI=30000000000000000 SETTLEMENT_TIMEOUT=3600 \
-forge script contracts/script/Deploy.s.sol --tc Deploy --rpc-url $ELYSIUM_RPC \
-  --broadcast --slow --gas-estimate-multiplier 200 --account lychee-deployer
+LYCHEE_ALLOW_MAINNET=I_UNDERSTAND CHAIN_HEAD=$(node -e 'console.log(require(process.env.HOME+"/.lychee/secrets/mainnet-chain.json").head)') REVEALER_ADDRESS=0xad0Ee4AcD34B2d06001078EC351C7d981113D19A RESTOCKER_ADDRESS=0xad0Ee4AcD34B2d06001078EC351C7d981113D19A PULL_PRICE_WEI=10000000000000000 SETTLEMENT_TIMEOUT=3600 forge script contracts/script/Deploy.s.sol --tc Deploy --rpc-url $ELYSIUM_RPC --broadcast --slow --gas-estimate-multiplier 200 --account lychee-deployer
 ```
 
-Record `LycheeMachine`, `HashChainRandomness` and `Deploy block` from the output. They are also in `broadcast/Deploy.s.sol/99901/run-latest.json`.
+Record the addresses from the output (they're also in `broadcast/Deploy.s.sol/99901/run-latest.json`):
 
 ```bash
 export MACHINE=0x… RANDOMNESS=0x… DEPLOY_BLOCK=…
 ```
 
-Verify the source on the explorer at https://elysium.kinetiq.xyz/verify-contract (compiler 0.8.28, optimizer 2000 runs, EVM cancun). Or try:
+## 2. List the top 15 (asks for the deployer password)
 
 ```bash
-forge verify-contract $MACHINE contracts/src/LycheeMachine.sol:LycheeMachine --verifier blockscout --verifier-url https://elysium.kinetiq.xyz/api/ --chain 99901 --guess-constructor-args --rpc-url $ELYSIUM_RPC
+LYCHEE_ALLOW_MAINNET=I_UNDERSTAND MACHINE=$MACHINE LIST_ONLY=true forge script contracts/script/FundRewards.s.sol --tc FundRewards --rpc-url $ELYSIUM_RPC --broadcast --slow --gas-estimate-multiplier 200 --account lychee-deployer
 ```
 
-## 4. Start the reveal service
-
-It must run 24/7 before paid pulls open; Vercel can't host it. For launch day this Mac works, but move it to a small always-on server soon. If it stops, players are refunded after the timeout, but their pulls don't settle in the meantime.
+## 3. Move the working float to the ops wallet (asks for the deployer password)
 
 ```bash
-REVEALER_RPC_URL=$ELYSIUM_RPC REVEALER_EXPECTED_CHAIN_ID=99901 RANDOMNESS_ADDRESS=$RANDOMNESS \
-CHAIN_FILE=$HOME/.lychee/secrets/mainnet-chain.json \
-REVEALER_KEYSTORE=$HOME/.foundry/keystores/lychee-revealer \
-REVEALER_KEYSTORE_PASSWORD_FILE=$HOME/.lychee/secrets/revealer.pw \
-HEALTH_PORT=8787 pnpm revealer
+cast send 0xad0Ee4AcD34B2d06001078EC351C7d981113D19A --value 0.25ether --rpc-url $ELYSIUM_RPC --account lychee-deployer
 ```
 
-It should log `revealer started` with your reveal address, then idle.
-
-## 5. List and fund the rewards
+## 4. Configure and dry-run the keeper
 
 ```bash
-LYCHEE_ALLOW_MAINNET=I_UNDERSTAND MACHINE=$MACHINE FUND_DRY_RUN=true \
-forge script contracts/script/FundRewards.s.sol --tc FundRewards --rpc-url $ELYSIUM_RPC --sender $(cast wallet address --account lychee-deployer)
+node scripts/write-keeper-env.mjs $MACHINE $RANDOMNESS
 ```
 
-The dry run prints a `SHORTFALL` line for any token you don't hold enough of. Fix those, then:
+This writes `~/.lychee/keeper.env` (addresses and paths only, never a key). Preview the initial purchase without sending anything:
 
 ```bash
-LYCHEE_ALLOW_MAINNET=I_UNDERSTAND MACHINE=$MACHINE \
-forge script contracts/script/FundRewards.s.sol --tc FundRewards --rpc-url $ELYSIUM_RPC \
-  --broadcast --slow --gas-estimate-multiplier 200 --account lychee-deployer
+set -a && source ~/.lychee/keeper.env && set +a && node services/restock/restock.mjs --once --dry-run
 ```
 
-Confirm with `NEXT_PUBLIC_MACHINE_ADDRESS=$MACHINE pnpm ops`: every inventory row ✓ and every tier above 0.
+Check the planned swaps: amounts per token, total under 0.35 HYPE, and only MONTRA and BLOB skipped for lack of KNTQ.
+
+## 5. Start the keeper (reveal + restock, 24/7)
+
+```bash
+pnpm keeper
+```
+
+On its first run it buys the starting inventory, then restocks every 10 minutes from proceeds. Vercel can't host it. This Mac works to start with, but it must stay awake and online; move it to a small server soon. If the keeper stops, pulls stay pending and players can reclaim after one hour.
+
+Check the machine is open: `NEXT_PUBLIC_MACHINE_ADDRESS=$MACHINE pnpm ops`. Every tier should be above 0.
 
 ## 6. Point the site at the contracts (Vercel → Settings → Environment Variables, Production)
 
@@ -128,34 +102,29 @@ Confirm with `NEXT_PUBLIC_MACHINE_ADDRESS=$MACHINE pnpm ops`: every inventory ro
 | `NEXT_PUBLIC_RANDOMNESS_ADDRESS` | `$RANDOMNESS` |
 | `NEXT_PUBLIC_MACHINE_DEPLOY_BLOCK` | `$DEPLOY_BLOCK` |
 | `NEXT_PUBLIC_PAID_PULLS_ENABLED` | `true` |
-| `NEXT_PUBLIC_PULL_PRICE_HYPE` | `0.03` |
+| `NEXT_PUBLIC_PULL_PRICE_HYPE` | `0.01` |
 | `NEXT_PUBLIC_APP_URL` | your production URL |
 | `LYCHEE_DEMO_SECRET` | output of `openssl rand -hex 32` |
-| `ELYSIUM_RPC_URL_SERVER` | provider RPC (optional, recommended) |
 
-Redeploy. `NEXT_PUBLIC_*` values are baked in at build time, so a redeploy is required.
+Redeploy, since `NEXT_PUBLIC_*` values are baked in at build time.
 
-## 7. Open the machine
+## 7. Open the machine (asks for the deployer password)
 
 ```bash
 cast send $MACHINE "setPaidPullsEnabled(bool)" true --rpc-url $ELYSIUM_RPC --account lychee-deployer
 ```
 
-Smoke test with your own wallet on the live site:
-
-1. Make one paid pull and watch the reveal service log `revealed … "delivered":true`.
-2. Check the reward appears and claim it.
-3. Check `/activity` and the homepage stats show it.
+Smoke test from your own wallet on the live site: one pull, settled within seconds, then claim.
 
 ## Operations
 
-- **Health:** `NEXT_PUBLIC_MACHINE_ADDRESS=$MACHINE pnpm ops`, plus `curl localhost:8787` for the reveal service.
+- **Health:** `NEXT_PUBLIC_MACHINE_ADDRESS=$MACHINE pnpm ops`; logs in `~/.lychee/logs/`; reveal health at `curl localhost:8787`.
 - **Pause** (stops new pulls; claims and refunds keep working):
   ```bash
   cast send $MACHINE "pause()" --rpc-url $ELYSIUM_RPC --account lychee-deployer
   ```
-- **Close paid pulls:** `cast send $MACHINE "setPaidPullsEnabled(bool)" false …`
-- **Top up inventory:** edit `contracts/script/rewards.json` (or regenerate it), then rerun step 5. It reuses existing listings.
-- **Proceeds:** `cast call $MACHINE "proceeds()(uint256)"`, then `cast send $MACHINE "withdrawProceeds(address,uint256)" <to> <wei> …`. Escrow from unsettled pulls can never be withdrawn.
-- **Hash chain low** (below 100 remaining): pause, let pending pulls settle, run `node scripts/hashchain.mjs 100000 > ~/.lychee/secrets/mainnet-chain-2.json`, then `cast send $RANDOMNESS "commitChain(bytes32)" <head> …` and restart the reveal service on the new file.
-- **Next hardening:** move admin to a Safe, run the reveal service on a server, get an audit, and add spending limits and self-exclusion.
+- **Add money to the automation:** send HYPE from the deployer to the ops wallet. Raise `MAX_SPEND_PER_DAY_HYPE` in `keeper.env` only if you mean to.
+- **Bigger tiers:** set `TARGET_CAPSULES=2,4,6` (legendary, rare, common) in `keeper.env` and restart the keeper.
+- **Refresh the top 15:** `pnpm sync:top15` (preview), then `--write`, regenerate `rewards.json`, and repeat step 2 for new tokens. Deactivate dropped ones with `setRewardActive(id,false)` from the deployer.
+- **Hash chain low** (warning under 100): pause, let pending pulls settle, generate a new chain, run `commitChain(head)` from the deployer, and point `CHAIN_FILE` at the new file.
+- **Next hardening:** move admin to a Safe, run the keeper on a server, get an audit, add spending limits.

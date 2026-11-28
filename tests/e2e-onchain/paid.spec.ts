@@ -35,7 +35,7 @@ async function connect(page: Page) {
 async function startPull(page: Page) {
   const status = page.locator("#paid-status-desktop");
   await expect(status).toContainText("Ready", { timeout: 15_000 });
-  await page.getByRole("button", { name: /^Pull · 0\.03 HYPE$/ }).last().click();
+  await page.getByRole("button", { name: /^Pull · 0\.01 HYPE$/ }).last().click();
   const review = page.getByRole("group", { name: "Review paid pull" }).last();
   await expect(review).toContainText("Price (paid to the machine)");
   const confirm = review.getByRole("button", { name: "Confirm in wallet" });
@@ -86,7 +86,7 @@ test("an unsettled pull becomes refundable after the timeout", async ({ page }) 
   // Advance chain time past the 5-minute settlement timeout without revealing.
   await pub.request({ method: "evm_increaseTime" as never, params: [310] as never });
   await pub.request({ method: "evm_mine" as never, params: [] as never });
-  const reclaim = page.getByRole("button", { name: /Reclaim 0\.03 HYPE/ }).last();
+  const reclaim = page.getByRole("button", { name: /Reclaim 0\.01 HYPE/ }).last();
   await expect(reclaim).toBeVisible({ timeout: 20_000 });
   await reclaim.click();
   await expect.poll(async () => (await pub.readContract({ address: MACHINE, abi, functionName: "pulls", args: [id] }))[1], { timeout: 20_000 }).toBe(3); // Refunded

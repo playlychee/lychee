@@ -82,7 +82,7 @@ test.describe("reward pool", () => {
   test("filters and search narrow the table", async ({ page }) => {
     await page.goto("/pool");
     const rows = page.locator("table tbody tr");
-    await expect(rows).toHaveCount(14);
+    await expect(rows).toHaveCount(15);
     await page.getByRole("button", { name: "Legendary", exact: true }).click();
     await expect(rows).toHaveCount(2);
     await page.getByRole("button", { name: "All rewards" }).click();

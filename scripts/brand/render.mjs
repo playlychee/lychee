@@ -152,8 +152,8 @@ await render(
 // Reward pool announcement (no prices — they go stale)
 const tiers = [
   ["Legendary", "#B6A078", "MONTRA · LiquidV", "5%"],
-  ["Rare", "#B84651", "BLOB · EACCAT · NUM · CHAMELEON", "25%"],
-  ["Common", "#A2A59E", "TAIL · JELLY · PANTHEON · TOKOS · AGI · LEASH · KORILA · ETHEL", "70%"],
+  ["Rare", "#B84651", "EACCAT · BLOB · TOKOS · NUM", "25%"],
+  ["Common", "#A2A59E", "CHAMELEON · TAIL · UNSEEN · YTR · PANTHEON · JELLY · AGI · TESTICLES · KLASH", "70%"],
 ];
 await render(
   "public/brand/social/announcement-reward-pool.png",
@@ -163,12 +163,12 @@ await render(
   <div style="position:absolute;left:72px;top:64px"><img src="${wordmark}" height="36"></div>
   <div style="position:absolute;left:72px;top:150px">
     <div class="mono" style="font-size:13px;color:#A2A59E">Genesis Machine · reward pool</div>
-    <div class="serif" style="font-size:70px;line-height:1;margin-top:16px">Fourteen fruits <em>of Elysium.</em></div>
+    <div class="serif" style="font-size:70px;line-height:1;margin-top:16px">The top fifteen <em>of Montra.</em></div>
   </div>
   <div style="position:absolute;left:72px;right:72px;bottom:72px;display:grid;gap:1px;background:#252824;border:1px solid #252824">
     ${tiers.map(([n, c, t, p]) => `<div style="display:flex;align-items:center;gap:24px;background:rgba(13,15,14,.92);padding:20px 24px"><div class="serif" style="width:170px;font-size:32px;color:${c}">${n}</div><div style="flex:1;font-size:18px;color:#F0EFE7">${t}</div><div class="mono" style="font-size:16px;letter-spacing:.04em;color:#F0EFE7">${p}</div></div>`).join("")}
   </div>
-  <div style="position:absolute;right:72px;top:72px;font-size:13px;color:#666C65">Demo allocation · verified by contract address</div>`,
+  <div style="position:absolute;right:72px;top:72px;font-size:13px;color:#666C65">Montra top 15 · verified by contract address</div>`,
 );
 
 // Product demonstration

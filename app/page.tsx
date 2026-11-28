@@ -43,7 +43,7 @@ export default function Home() {
           index="01"
           eyebrow="The collection"
           title={<>Inside the <em>machine.</em></>}
-          lead={LIVE ? "Tokens from across Elysium, each verified by contract address. Prices and inventory are live." : "Fourteen tokens from across Elysium, each verified by contract address. Prices are live; allocations are the Genesis demo's."}
+          lead={LIVE ? "The top 15 tokens on Montra, each verified by contract address. Prices and inventory are live." : "The top 15 tokens on Montra, each verified by contract address. Prices are live; allocations are the Genesis demo's."}
           aside={
             <Link href="/pool" className="link inline-flex items-center gap-1.5 text-[13.5px]">
               Full reward pool <ArrowRight size={13} aria-hidden />

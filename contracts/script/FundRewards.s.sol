@@ -32,6 +32,8 @@ contract FundRewards is Script {
         }
         LycheeMachine machine = LycheeMachine(payable(vm.envAddress("MACHINE")));
         bool dry = vm.envOr("FUND_DRY_RUN", false);
+        // LIST_ONLY: create the listings without depositing (the restock service funds them).
+        bool listOnly = vm.envOr("LIST_ONLY", false);
         string memory path = vm.envOr("REWARDS_FILE", string("contracts/script/rewards.json"));
         Reward[] memory rewards = abi.decode(vm.parseJson(vm.readFile(path), ".rewards"), (Reward[]));
 
@@ -49,7 +51,7 @@ contract FundRewards is Script {
                 shortfalls++;
             }
         }
-        require(dry || shortfalls == 0, "funder does not hold enough of every reward token (see SHORTFALL lines)");
+        require(dry || listOnly || shortfalls == 0, "funder does not hold enough of every reward token (see SHORTFALL lines)");
 
         if (!dry) vm.startBroadcast();
         for (uint256 i = 0; i < rewards.length; i++) {
@@ -68,6 +70,10 @@ contract FundRewards is Script {
             }
             if (id == type(uint256).max) {
                 id = machine.listReward(IERC20(r.token), uint8(r.rarity), uint128(r.amountPerPull));
+            }
+            if (listOnly) {
+                console2.log(r.symbol, "listed as reward", id);
+                continue;
             }
             IERC20(r.token).approve(address(machine), r.amountPerPull * r.capsules);
             machine.addInventory(id, uint32(r.capsules));

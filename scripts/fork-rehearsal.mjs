@@ -146,7 +146,8 @@ procs.push(
   const admin = createWalletClient({ account: DEPLOYER, transport: http(RPC) });
   const sink = privateKeyToAccount(generatePrivateKey()).address;
   const outbound = [];
-  for (const [id, w] of onchain.entries()) {
+  const skipOutbound = process.argv.includes("--skip-outbound"); // keeps a 1-capsule tier intact
+  for (const [id, w] of skipOutbound ? [] : onchain.entries()) {
     const before = await pub.readContract({ address: w.token, abi: erc20Abi, functionName: "balanceOf", args: [sink] });
     const hash = await admin.writeContract({ address: machine, abi: machineAbi, functionName: "withdrawInventory", args: [BigInt(id), 1, sink], chain: null });
     let rc = await pub.waitForTransactionReceipt({ hash });
@@ -173,7 +174,14 @@ procs.push(
   const env = { REVEALER_RPC_URL: RPC, REVEALER_EXPECTED_CHAIN_ID: "99901", RANDOMNESS_ADDRESS: rng, CHAIN_FILE: ".secrets/rehearsal-chain.json", REVEALER_PRIVATE_KEY: revealerKey };
   const tally = { common: 0, rare: 0, legendary: 0 };
   const won = new Map();
+  let made = 0;
   for (let i = 0; i < PULLS; i++) {
+    if (!(await pub.readContract({ address: machine, abi: machineAbi, functionName: "isOpen" }))) {
+      const tiers = await Promise.all([0n, 1n, 2n].map((t) => pub.readContract({ address: machine, abi: machineAbi, functionName: "tierCapsules", args: [t] })));
+      log(`machine closed after ${made} pulls (tier capsules common/rare/legendary: ${tiers.join("/")}) — refill needed`);
+      break;
+    }
+    made++;
     const seed = `0x${Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("hex")}`;
     const hash = await player.writeContract({ address: machine, abi: machineAbi, functionName: "pull", args: [seed], value: price, chain: null });
     track("pull", await pub.waitForTransactionReceipt({ hash }));
@@ -188,7 +196,7 @@ procs.push(
     tally[["common", "rare", "legendary"][l.args.rarity]]++;
     won.set(l.args.token, (won.get(l.args.token) ?? 0n) + l.args.amount);
   }
-  log(`${logs.length}/${PULLS} pulls settled · common ${tally.common} · rare ${tally.rare} · legendary ${tally.legendary}`);
+  log(`${logs.length}/${made} pulls settled · common ${tally.common} · rare ${tally.rare} · legendary ${tally.legendary}`);
 
   let claimsOk = 0;
   for (const [token, amount] of won) {
@@ -213,7 +221,7 @@ procs.push(
     console.log(`  ${k.padEnd(22)} ${String(v.n).padStart(3)} tx  ${String(v.total).padStart(10)} gas  ≈ ${formatEther(cost)} HYPE${hype ? ` ($${(Number(formatEther(cost)) * hype).toFixed(4)})` : ""}`);
   }
   console.log(`\nResult: requested ${stats[0]}, settled ${stats[1]}, active rewards ${stats[3]}, open ${await pub.readContract({ address: machine, abi: machineAbi, functionName: "isOpen" })}`);
-  process.exitCode = badOut.length || claimsOk !== won.size || logs.length !== PULLS ? 1 : 0;
+  process.exitCode = badOut.length || claimsOk !== won.size || logs.length !== made ? 1 : 0;
 } catch (e) {
   console.error(e.message);
   process.exitCode = 1;

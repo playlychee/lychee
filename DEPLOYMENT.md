@@ -41,7 +41,7 @@ This deploys `HashChainRandomness`, `LycheeMachine` and three funded mock tokens
 ```bash
 M=<LycheeMachine>; R=<HashChainRandomness>; A=0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
 cast send $M "setPaidPullsEnabled(bool)" true --rpc-url local --unlocked --from $A
-cast send $M "pull(bytes32)" 0x01 --value 0.03ether --rpc-url local --unlocked --from $A
+cast send $M "pull(bytes32)" 0x01 --value 0.01ether --rpc-url local --unlocked --from $A
 # local chain secret is keccak("lychee-local-only") iterated; reveal chain[999]:
 SEED=$(node -e 'const {keccak256,stringToBytes}=require("viem");let s=keccak256(stringToBytes("lychee-local-only"));const c=[s];for(let i=0;i<1000;i++){s=keccak256(s);c.push(s)}console.log(c[999])')
 cast send $R "reveal(bytes32)" $SEED --rpc-url local --unlocked --from $A

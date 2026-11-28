@@ -371,6 +371,68 @@ contract LycheeMachineTest is Test {
         machine.setRewardActive(2, false);
     }
 
+    // ---------------- restocker ----------------
+
+    function test_restockerCanOnlyTopUpAndSweepToTreasury() public {
+        address bot = address(0xB07);
+        address treasury = address(0x7EA5);
+        vm.startPrank(admin);
+        machine.grantRole(machine.RESTOCKER_ROLE(), bot);
+        machine.setTreasury(treasury);
+        vm.stopPrank();
+
+        // top up an existing reward
+        common.mint(bot, 1_000e18);
+        vm.startPrank(bot);
+        common.approve(address(machine), type(uint256).max);
+        machine.addInventory(0, 1);
+        vm.stopPrank();
+        assertEq(machine.tierCapsules(0), 11);
+
+        // everything else is off limits
+        vm.startPrank(bot);
+        vm.expectRevert();
+        machine.withdrawInventory(0, 1, bot);
+        vm.expectRevert();
+        machine.listReward(common, 0, 1);
+        vm.expectRevert();
+        machine.setRewardActive(0, false);
+        vm.expectRevert();
+        machine.setPaidPullsEnabled(true);
+        vm.expectRevert();
+        machine.withdrawProceeds(payable(bot), 1);
+        vm.expectRevert();
+        machine.setTreasury(bot);
+        vm.expectRevert();
+        machine.pause();
+        vm.stopPrank();
+
+        // sweep: proceeds only, always to the treasury
+        _enable();
+        vm.prank(alice);
+        uint256 a = machine.pull{value: PRICE}(bytes32("a"));
+        rng.fulfill(a, _randFor(a, 0));
+        vm.prank(alice);
+        machine.pull{value: PRICE}(bytes32("b")); // pending: stays in escrow
+        vm.prank(bot);
+        vm.expectRevert(LycheeMachine.InvalidConfig.selector);
+        machine.sweepProceeds(PRICE * 2);
+        vm.prank(bot);
+        machine.sweepProceeds(PRICE);
+        assertEq(treasury.balance, PRICE);
+        assertEq(machine.escrowed(), PRICE);
+        assertEq(machine.proceeds(), 0);
+    }
+
+    function test_sweepNeedsTreasury() public {
+        vm.startPrank(admin);
+        machine.grantRole(machine.RESTOCKER_ROLE(), address(0xB07));
+        vm.stopPrank();
+        vm.prank(address(0xB07));
+        vm.expectRevert(LycheeMachine.NoTreasury.selector);
+        machine.sweepProceeds(0);
+    }
+
     // ---------------- emergency ----------------
 
     function test_pauseBlocksPullsButNotClaimsOrRefunds() public {

@@ -59,7 +59,7 @@ export const GENESIS = {
   short: "Genesis",
   configVersion: 1,
   /** Explicit HYPE-denominated price. USD is only ever shown as an estimate. */
-  priceHype: PUBLIC.PULL_PRICE_HYPE || "0.03",
+  priceHype: PUBLIC.PULL_PRICE_HYPE || "0.01",
   /** Target used to explain the price; never used for settlement. */
   targetUsd: 2,
   revealMs: 2600,

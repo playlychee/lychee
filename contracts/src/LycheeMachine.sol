@@ -27,6 +27,9 @@ contract LycheeMachine is AccessControl, Pausable, ReentrancyGuard, IRandomnessC
     using SafeERC20 for IERC20;
 
     bytes32 public constant OPERATOR_ROLE = keccak256("OPERATOR_ROLE");
+    /// @notice Automation key: may only top up existing rewards and sweep proceeds to `treasury`.
+    ///         It cannot list tokens, withdraw inventory, change odds, pause or move escrow.
+    bytes32 public constant RESTOCKER_ROLE = keccak256("RESTOCKER_ROLE");
     bytes32 public constant PAUSER_ROLE = keccak256("PAUSER_ROLE");
 
     uint8 public constant COMMON = 0;
@@ -104,6 +107,7 @@ contract LycheeMachine is AccessControl, Pausable, ReentrancyGuard, IRandomnessC
     event PullRefunded(uint256 indexed pullId, address indexed player, uint256 amount);
     event RewardClaimed(address indexed player, address indexed token, uint256 amount);
     event ProceedsWithdrawn(address indexed to, uint256 amount);
+    event TreasurySet(address indexed treasury);
 
     // ---------------- errors ----------------
     error PaidPullsDisabled();
@@ -119,6 +123,7 @@ contract LycheeMachine is AccessControl, Pausable, ReentrancyGuard, IRandomnessC
     error InsufficientCapsules();
     error NothingToClaim();
     error TransferFailed();
+    error NoTreasury();
 
     constructor(address admin, IRandomnessProvider provider, uint96 price_, uint16 legendaryBps_, uint16 rareBps_, uint64 timeout_) {
         _grantRole(DEFAULT_ADMIN_ROLE, admin);
@@ -235,7 +240,10 @@ contract LycheeMachine is AccessControl, Pausable, ReentrancyGuard, IRandomnessC
 
     /// @notice Fund `capsules` capsules of a reward. Rejects fee-on-transfer / rebasing-down
     ///         tokens by requiring the exact amount to arrive.
-    function addInventory(uint256 rewardId, uint32 capsules) external onlyRole(OPERATOR_ROLE) nonReentrant {
+    function addInventory(uint256 rewardId, uint32 capsules) external nonReentrant {
+        if (!hasRole(OPERATOR_ROLE, msg.sender) && !hasRole(RESTOCKER_ROLE, msg.sender)) {
+            revert AccessControlUnauthorizedAccount(msg.sender, RESTOCKER_ROLE);
+        }
         Reward storage w = _reward(rewardId);
         uint256 amount = uint256(w.amountPerPull) * capsules;
         uint256 before = w.token.balanceOf(address(this));
@@ -286,6 +294,25 @@ contract LycheeMachine is AccessControl, Pausable, ReentrancyGuard, IRandomnessC
     function setPaidPullsEnabled(bool enabled) external onlyRole(DEFAULT_ADMIN_ROLE) {
         paidPullsEnabled = enabled;
         emit PaidPullsToggled(enabled);
+    }
+
+    /// @notice Where `sweepProceeds` pays. Set by the admin; the restocker cannot redirect it.
+    address public treasury;
+
+    function setTreasury(address treasury_) external onlyRole(DEFAULT_ADMIN_ROLE) {
+        treasury = treasury_;
+        emit TreasurySet(treasury_);
+    }
+
+    /// @notice Automation path: move settled-pull proceeds (never escrow) to the fixed treasury.
+    function sweepProceeds(uint256 amount) external onlyRole(RESTOCKER_ROLE) nonReentrant {
+        address to = treasury;
+        if (to == address(0)) revert NoTreasury();
+        if (amount > proceeds) revert InvalidConfig();
+        proceeds -= amount;
+        emit ProceedsWithdrawn(to, amount);
+        (bool ok,) = to.call{value: amount}("");
+        if (!ok) revert TransferFailed();
     }
 
     function withdrawProceeds(address payable to, uint256 amount) external onlyRole(DEFAULT_ADMIN_ROLE) nonReentrant {

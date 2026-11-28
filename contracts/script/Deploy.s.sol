@@ -32,7 +32,7 @@ contract Deploy is Script {
             );
         }
 
-        uint96 price = uint96(vm.envOr("PULL_PRICE_WEI", uint256(0.03 ether)));
+        uint96 price = uint96(vm.envOr("PULL_PRICE_WEI", uint256(0.01 ether)));
         uint64 timeout = uint64(vm.envOr("SETTLEMENT_TIMEOUT", uint256(1 hours)));
         bytes32 head = vm.envOr("CHAIN_HEAD", bytes32(0));
         if (head == bytes32(0)) {
@@ -48,6 +48,14 @@ contract Deploy is Script {
         HashChainRandomness rng = new HashChainRandomness(admin, head);
         LycheeMachine machine = new LycheeMachine(admin, rng, price, 500, 2500, timeout);
         rng.setMachine(machine);
+
+        // Automation key: may only top up rewards and sweep proceeds to itself as treasury.
+        address restocker = vm.envOr("RESTOCKER_ADDRESS", address(0));
+        if (restocker != address(0)) {
+            machine.grantRole(machine.RESTOCKER_ROLE(), restocker);
+            machine.setTreasury(restocker);
+            console2.log("Restocker / treasury", restocker);
+        }
 
         // Dedicated reveal signer: it gets OPERATOR_ROLE on the randomness contract only.
         address revealer = vm.envOr("REVEALER_ADDRESS", address(0));

@@ -9,12 +9,16 @@
       "token": "0xd12609ddb1cd18280c7c14fb2cb5091cfea37f2d"
     },
     {
+      "holder": "0x8ea3b8e19221a145e180b704dbd827bf0deca4b0",
+      "token": "0x32193afd14c53f12c45a4c04eca9f7ba98e3ec71"
+    },
+    {
       "holder": "0x11be90061fe0cf45f075ca51ae0c3bcb69c28b1d",
       "token": "0x547a2a9c5af6e4372ead794e80eaf3f42dbbaaac"
     },
     {
-      "holder": "0x8ea3b8e19221a145e180b704dbd827bf0deca4b0",
-      "token": "0x32193afd14c53f12c45a4c04eca9f7ba98e3ec71"
+      "holder": "0xdb73b8e67e603f057ac2636fb6f4d5ecff9ae1bd",
+      "token": "0xe2b8bcb648a842127efe2a5a773b2628c11f0a2b"
     },
     {
       "holder": "0x4dbe9a947a275dd43d4d1301e3a53df510c3d699",
@@ -29,32 +33,32 @@
       "token": "0xc6333959d096f151dee397ac56c9259a1127b870"
     },
     {
-      "holder": "0x23a83d231dcb75af858e32510c65d011b0aff2bd",
-      "token": "0xc6673922b09570711675873f9dbd3b389117163b"
+      "holder": "0x1aa780bb10425b86bcf05ecbb7953f9a93729ed9",
+      "token": "0x6d1523348ad84210ee51d08676618ff5dd2b2819"
+    },
+    {
+      "holder": "0x28c36e9da2f2dc919f8e724e9ac54217cd569d74",
+      "token": "0x5ebd8efb0ff0387702365ec0baccda20621f54eb"
     },
     {
       "holder": "0x4d356f15a97a2bc6978780f7a105d7806b413be6",
       "token": "0x892723bf41f2e1af70adb1ff19036810888473a3"
     },
     {
-      "holder": "0xdb73b8e67e603f057ac2636fb6f4d5ecff9ae1bd",
-      "token": "0xe2b8bcb648a842127efe2a5a773b2628c11f0a2b"
+      "holder": "0x23a83d231dcb75af858e32510c65d011b0aff2bd",
+      "token": "0xc6673922b09570711675873f9dbd3b389117163b"
     },
     {
       "holder": "0xe626f643725bd64d6c992000ecfe2502256cc96d",
       "token": "0x74f811f35134d73221e5491135e4c8f963316953"
     },
     {
-      "holder": "0xd0961960fdc1a63b1612d50a41beb6f2a2a7e5de",
-      "token": "0x0d442948a8748f0296af853c85ec054d875c010f"
+      "holder": "0xc39e58560b78549e135a76e30cc2cbb451a22d28",
+      "token": "0x236feecd909ff562e775318c77781f4946c33b3b"
     },
     {
-      "holder": "0xed0fefa7ea69b127b636cf8820a0a8b1237e0a8b",
-      "token": "0x7e7384e8c7e622e0bbf5813c399ffa4adb22dc44"
-    },
-    {
-      "holder": "0x6cedd7df6559dc4d112850699031f45b40cf946d",
-      "token": "0xfcd09d66de0092c2f9112458a55737bf4e5a98fd"
+      "holder": "0x35d6d27b3167dc09230cd076c3fc09ac14ae1653",
+      "token": "0x13d3fdfb6ff58c79bc8821ab9a7700b78a319373"
     }
   ]
 }

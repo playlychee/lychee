@@ -35,6 +35,10 @@ Player payments in escrow · funded reward inventory · settled-but-unclaimed re
 6. **Frontend supply chain.** Pin dependencies, review updates, serve with a strict CSP.
 7. **Rate limiting** is per-instance in memory.
 
+## Automation key (reveal + restock)
+
+The ops wallet runs `pnpm keeper` and holds `OPERATOR_ROLE` on `HashChainRandomness` plus `RESTOCKER_ROLE` on the machine. `RESTOCKER_ROLE` can only `addInventory` to existing listings and `sweepProceeds` to the admin-set `treasury`. It cannot list tokens, withdraw inventory, change odds, pause or touch escrow (`test_restockerCanOnlyTopUpAndSweepToTreasury`). If the key leaks, the exposure is the ops wallet's float plus unswept proceeds, never the reward pool. The restock service enforces a gas reserve, per-run and per-day spend caps, slippage limits, and a price-sanity check against Montra's listed price before every swap.
+
 ## Reveal service
 
 - Holds only `OPERATOR_ROLE` on `HashChainRandomness`; it cannot touch funds, odds or inventory. The deploy script grants it and removes the role from the deployer.
