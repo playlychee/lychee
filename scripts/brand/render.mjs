@@ -8,14 +8,12 @@
  * Outputs
  *   public/machine/lychee-machine.svg|png     transparent machine illustration
  *   public/machine/capsule-{rarity}.svg|png   capsule per rarity
- *   public/brand/png/*                         icon / favicon sizes
- *   app/apple-icon.png, app/favicon.ico        App Router icon conventions
+ *   (logo sizes, favicons and app icons come from scripts/brand/logo-assets.py)
  *   app/opengraph-image.png, app/twitter-image.png
  *   public/brand/social/*                      X avatar, X header, announcements
  */
 import { chromium } from "@playwright/test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
 
 const base = process.argv[2] ?? "http://localhost:3000";
 for (const d of ["public/machine", "public/brand/png", "public/brand/social"]) mkdirSync(d, { recursive: true });
@@ -88,21 +86,17 @@ async function render(path, w, h, body, { transparent = false, scale = 1 } = {})
     { waitUntil: "load" },
   );
   await p.evaluate(() => document.fonts.ready);
+  // Wait until every image is fully decoded so large logos never capture half-painted.
+  await p.evaluate(() => Promise.all([...document.images].map((i) => (i.complete ? i.decode().catch(() => {}) : new Promise((r) => (i.onload = i.onerror = r))))));
+  await p.waitForTimeout(150);
   await p.screenshot({ path, omitBackground: transparent, scale: scale === 1 ? "css" : "device" });
   await p.close();
 }
 
 const machinePng = `data:image/png;base64,${b64("public/machine/lychee-machine.png")}`;
-const icon = svgData("public/brand/lychee-icon.svg");
-const seal = svgData("public/brand/lychee-seal.svg");
+const seal = `data:image/png;base64,${b64("public/brand/png/lychee-seal-dark-512.png")}`;
+const sealTransparent = `data:image/png;base64,${b64("public/brand/lychee-seal.png")}`;
 const wordmark = svgData("public/brand/lychee-wordmark.svg");
-
-// Icons
-for (const s of [16, 32, 48, 64, 180, 192, 512]) {
-  await render(`public/brand/png/lychee-icon-${s}.png`, s, s, `<img src="${icon}" width="${s}" height="${s}">`, { transparent: true });
-  await render(`public/brand/png/lychee-icon-dark-${s}.png`, s, s, `<div style="width:${s}px;height:${s}px;background:#080909;display:flex;align-items:center;justify-content:center"><img src="${icon}" width="${Math.round(s * 0.78)}" height="${Math.round(s * 0.78)}"></div>`);
-}
-writeFileSync("app/apple-icon.png", readFileSync("public/brand/png/lychee-icon-dark-180.png"));
 
 const scene = (name, pos = "60% 50%", dim = 0.55) =>
   `<div style="position:absolute;inset:0;background:url(${art(name)}) ${pos}/cover"></div><div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,9,9,${dim + 0.3}) 0%,rgba(8,9,9,${dim * 0.6}) 50%,rgba(8,9,9,${dim * 0.2}) 100%)"></div><div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,#080909 100%)"></div>`;
@@ -120,7 +114,7 @@ writeFileSync("app/twitter-image.png", readFileSync("app/opengraph-image.png"));
 writeFileSync("public/brand/social/og-default.png", readFileSync("app/opengraph-image.png"));
 
 // X profile picture
-await render("public/brand/social/x-avatar.png", 400, 400, `${scene("night-garden", "50% 60%", 0.4)}<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><img src="${seal}" width="300" height="300"></div>`);
+await render("public/brand/social/x-avatar.png", 400, 400, `${scene("night-garden", "50% 60%", 0.4)}<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><img src="${sealTransparent}" style="display:block;width:340px;height:340px;object-fit:contain"></div>`);
 
 // X header (1500×500)
 await render(
@@ -193,9 +187,4 @@ await render(
 
 await browser.close();
 
-// favicon.ico from the 16/32/48 PNGs (Pillow)
-execFileSync("python3", [
-  "-c",
-  "from PIL import Image;ims=[Image.open(f'public/brand/png/lychee-icon-{s}.png').convert('RGBA') for s in (16,32,48)];ims[2].save('app/favicon.ico',sizes=[(16,16),(32,32),(48,48)],append_images=ims[:2])",
-]);
-console.log("rendered machine, capsules, icons, OG and social assets");
+console.log("rendered machine, capsules, botanicals, OG and social assets");

@@ -63,7 +63,14 @@ Capsules (`capsule.tsx`): deep crimson sphere with engraved tubercle texture. Ra
 
 ## Logo
 
-Lychee fruit (round, gently heart-shaped, soft point at base) with a reticulated diamond skin, a short brass stem and one lanceolate leaf. Seal variant adds a 12-tick dial ring (the machine). Lowercase Instrument Serif wordmark, outlined to paths. Recognisable at 16 px (silhouette + leaf). Variants in `public/brand/` — see `docs/brand-sheet.png`.
+Owner-supplied artwork (2026-11-28), kept as the master at `public/brand/source/lychee-logo.png`. It shows a crimson lychee with a faceted skin, a brass band and clasp, a brass stem and a green leaf, inside a thin gold ring with two four-point stars.
+
+- **Mark** (`lychee-mark.*`, `png/lychee-mark-{16…512}.png`): the lychee and leaf only, cropped from inside the ring. Used at small sizes: header, footer, favicons, app icons. The ring and stars would turn to noise below about 64px.
+- **Seal** (`lychee-seal.*`, `png/lychee-seal-dark-*.png`): the full artwork. Used large: X avatar, announcements.
+- **Wordmark** (`lychee-wordmark{,-ink,-dark}.svg`): the mark plus "lychee" in Instrument Serif, outlined to paths, in ivory, ink and on-ink versions.
+- **App icons:** `app/icon.png`, `app/apple-icon.png` (on #080909) and `app/favicon.ico` (16/32/48).
+
+Regenerate everything from the master with `python3 scripts/brand/logo-assets.py && node scripts/brand/build.mts`, then `node scripts/brand/render.mjs <dev-url>` for the social and OG images. The contact sheet is at `docs/brand-sheet.png`.
 
 ## Motion
 
