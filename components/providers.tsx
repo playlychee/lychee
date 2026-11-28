@@ -6,6 +6,7 @@ import { WagmiProvider } from "wagmi";
 import { MotionConfig } from "motion/react";
 import { TooltipProvider } from "@radix-ui/react-tooltip";
 import { wagmiConfig } from "@/lib/blockchain/wagmi";
+import "@/lib/blockchain/appkit";
 
 export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(

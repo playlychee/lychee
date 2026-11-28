@@ -111,7 +111,7 @@ token      = stocked[tier][keccak256(abi.encode(rand, pullId, "token")) mod n]`}
 
       <h2 id="wallets">Wallets</h2>
       <p>
-        Any EVM browser wallet works (MetaMask, Rabby and others announce themselves via EIP-6963). If your wallet is on another network, Lychee offers to switch and, if needed, to add Elysium. Lychee never asks for a seed phrase or private key, never requests token approvals, and never sends a transaction without your click.
+        Wallet connections use Reown AppKit: any EVM browser wallet (MetaMask, Rabby and others) or a mobile wallet through WalletConnect by scanning a QR code. If your wallet is on another network, Lychee offers to switch and, if needed, to add Elysium. Lychee never asks for a seed phrase or private key, never requests token approvals, and never sends a transaction without your click.
       </p>
 
       <h2 id="token-approval">Token approval</h2>

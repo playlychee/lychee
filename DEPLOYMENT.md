@@ -21,8 +21,8 @@ Everything else defaults safely (see `.env.example`). Rate limiting is in-memory
 
 Self-hosting: `pnpm build && pnpm start` behind a reverse proxy that sets `x-forwarded-for`.
 
-### Optional: WalletConnect
-Install `@walletconnect/ethereum-provider`, add `walletConnect({ projectId: process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID })` to `lib/blockchain/wagmi.ts`. Browser-extension wallets already work via EIP-6963.
+### Wallets: Reown AppKit
+The connect modal is Reown AppKit (`lib/blockchain/appkit.ts`) over the wagmi adapter (`lib/blockchain/wagmi.ts`): browser wallets via EIP-6963 plus WalletConnect for mobile/QR. The Reown project ID is built in (it is public); `NEXT_PUBLIC_REOWN_PROJECT_ID` overrides it. In the Reown dashboard, keep the project's allowed domains to `lychee.money` (and `localhost` for development). Email/social logins, swaps, onramp, send/receive, history and Reown analytics are disabled.
 
 ## 2. Contracts
 

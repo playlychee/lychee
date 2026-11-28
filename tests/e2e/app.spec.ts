@@ -41,14 +41,14 @@ test.describe("live only", () => {
   test("the machine reads its live state and asks for a wallet", async ({ page }) => {
     await page.goto("/play");
     await expect(page.locator("main")).toContainText(/Opening soon|Open|Restocking|Paused/, { timeout: 20_000 });
-    await expect(page.getByText("Connect a wallet to pull").first()).toBeVisible();
+    await expect(page.getByText("Connect a wallet to pull").filter({ visible: true }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: /^Pull/ }).first()).toBeDisabled();
   });
 
   test("activity lists confirmed onchain pulls only", async ({ page }) => {
     await page.goto("/activity");
     await expect(page.getByRole("heading", { name: "Onchain · confirmed" })).toBeVisible();
-    await expect(page.locator("main")).toContainText(/No pulls yet|Pull #|View/, { timeout: 20_000 });
+    await expect(page.locator("main")).toContainText(/No pulls yet|Settled|Pending|Refunded/, { timeout: 20_000 });
   });
 });
 
@@ -90,15 +90,15 @@ test.describe("fairness verifier", () => {
 });
 
 test.describe("wallet", () => {
-  test("connect dialog opens and never asks for secrets", async ({ page }) => {
+  test("Reown connect modal opens and closes", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "Connect wallet" }).first().click();
-    const dialog = page.getByRole("dialog", { name: "Connect a wallet" });
-    await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText("never asks for a seed phrase");
-    await expect(dialog).toContainText("99901");
+    const modal = page.getByRole("alertdialog");
+    await expect(modal).toContainText("Connect Wallet", { timeout: 15_000 });
+    await expect(modal.getByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", /\/legal\/terms$/);
+    await expect(modal.getByRole("link", { name: "UX by" })).toHaveAttribute("href", "https://reown.com");
     await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden();
+    await expect(modal).toBeHidden();
   });
 });
 

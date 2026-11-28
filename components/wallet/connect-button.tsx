@@ -1,16 +1,15 @@
 "use client";
 
-import * as Dialog from "@radix-ui/react-dialog";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
-import { AlertTriangle, Check, ChevronDown, Copy, ExternalLink, LogOut, Wallet, X } from "lucide-react";
-import { useEffect, useState } from "react";
-import { useBalance, useConnect, useConnection, useDisconnect, useSwitchChain } from "wagmi";
+import { AlertTriangle, Check, ChevronDown, Copy, ExternalLink, LogOut, Wallet } from "lucide-react";
+import { useState } from "react";
+import { openConnectModal } from "@/lib/blockchain/appkit";
+import { useBalance, useConnection, useDisconnect, useSwitchChain } from "wagmi";
 import { formatUnits } from "viem";
 import { ACTIVE_NETWORK, explorerAddress } from "@/config/network";
 import { activeChain } from "@/lib/blockchain/chains";
 import { useMounted } from "@/hooks/use-mounted";
 import { cn, formatNumber, shortAddress } from "@/lib/utils";
-
 
 export function friendlyWalletError(e: unknown): string {
   const msg = (e as { shortMessage?: string; message?: string })?.shortMessage ?? (e as Error)?.message ?? "";
@@ -24,7 +23,6 @@ export function friendlyWalletError(e: unknown): string {
 export function ConnectButton({ className, size = "sm" }: { className?: string; size?: "sm" | "md" }) {
   const mounted = useMounted();
   const { address, isConnected, chainId, status, connector } = useConnection();
-  const [open, setOpen] = useState(false);
 
   if (!mounted || status === "reconnecting") {
     return (
@@ -36,12 +34,9 @@ export function ConnectButton({ className, size = "sm" }: { className?: string; 
 
   if (!isConnected || !address) {
     return (
-      <>
-        <button className={cn("btn btn-primary", size === "sm" && "btn-sm", "min-w-[132px]", className)} onClick={() => setOpen(true)}>
-          Connect wallet
-        </button>
-        <ConnectDialog open={open} onOpenChange={setOpen} />
-      </>
+      <button className={cn("btn btn-primary", size === "sm" && "btn-sm", "min-w-[132px]", className)} onClick={openConnectModal}>
+        Connect wallet
+      </button>
     );
   }
 
@@ -126,74 +121,5 @@ function AccountMenu({ address, wrongNetwork, connectorName, size, className }: 
         </Dropdown.Content>
       </Dropdown.Portal>
     </Dropdown.Root>
-  );
-}
-
-export function ConnectDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
-  const { connectors, connect, isPending, error, variables, reset } = useConnect();
-  const { isConnected } = useConnection();
-
-  useEffect(() => {
-    if (isConnected) onOpenChange(false);
-  }, [isConnected, onOpenChange]);
-
-  // Prefer EIP-6963 announced wallets; hide the generic fallback when real ones exist.
-  const announced = connectors.filter((c) => c.id !== "injected");
-  const list = announced.length ? announced : connectors;
-
-  return (
-    <Dialog.Root open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) reset(); }}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/70 backdrop-blur-[2px]" />
-        <Dialog.Content
-          className="fixed left-1/2 top-1/2 z-50 w-[min(420px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 border border-line-2 bg-bg-1 shadow-2xl shadow-black"
-          style={{ borderRadius: 2 }}
-        >
-          <div className="flex items-center justify-between border-b border-line px-5 py-4">
-            <Dialog.Title className="t-subtitle">Connect a wallet</Dialog.Title>
-            <Dialog.Close className="btn btn-ghost btn-sm -mr-2" aria-label="Close">
-              <X size={16} />
-            </Dialog.Close>
-          </div>
-          <Dialog.Description className="px-5 pt-4 t-label">
-            Lychee runs on {ACTIVE_NETWORK.name} (chain {ACTIVE_NETWORK.chainId}). Connecting only shares your public address. Lychee never asks for a seed phrase or private key.
-          </Dialog.Description>
-          <ul className="flex flex-col gap-1.5 p-5">
-            {list.map((c) => {
-              const pending = isPending && variables?.connector && "id" in variables.connector && variables.connector.id === c.id;
-              return (
-                <li key={c.uid}>
-                  <button
-                    className="flex h-12 w-full items-center gap-3 border border-line px-3.5 text-left text-[14px] transition-colors hover:border-line-2 hover:bg-bg-2 disabled:opacity-60"
-                    style={{ borderRadius: 2 }}
-                    disabled={isPending}
-                    onClick={() => connect({ connector: c, chainId: activeChain.id })}
-                  >
-                    {c.icon ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={c.icon} alt="" width={22} height={22} className="rounded-[3px]" />
-                    ) : (
-                      <Wallet size={18} className="text-fg-1" aria-hidden />
-                    )}
-                    <span className="flex-1">{c.id === "injected" ? "Browser wallet" : c.name}</span>
-                    {pending && <span className="t-caption">Check wallet…</span>}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          {error && (
-            <p role="alert" className="mx-5 mb-4 border border-crimson/40 bg-crimson/10 px-3 py-2.5 text-[13px] text-fg" style={{ borderRadius: 2 }}>
-              {friendlyWalletError(error)}
-            </p>
-          )}
-          {list.length === 1 && list[0].id === "injected" && (
-            <p className="px-5 pb-5 t-caption">
-              No wallet extension announced itself. Install an EVM wallet such as MetaMask or Rabby, then add Elysium (chain ID {ACTIVE_NETWORK.chainId}).
-            </p>
-          )}
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
   );
 }

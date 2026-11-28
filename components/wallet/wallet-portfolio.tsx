@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { formatUnits } from "viem";
 import { useBalance, useConnection, useReadContracts } from "wagmi";
 import { ACTIVE_NETWORK } from "@/config/network";
@@ -12,13 +11,12 @@ import { activeChain } from "@/lib/blockchain/chains";
 import { lycheeMachineAbi } from "@/lib/blockchain/machine-abi";
 import { formatNumber, shortAddress } from "@/lib/utils";
 import { ActivityTable } from "@/components/markets/activity-feed";
-import { ConnectDialog } from "./connect-button";
+import { openConnectModal } from "@/lib/blockchain/appkit";
 import { PendingList } from "@/components/machine/paid-controls";
 
 export function WalletPortfolio() {
   const mounted = useMounted();
   const { address, isConnected, chainId } = useConnection();
-  const [open, setOpen] = useState(false);
   const wrong = isConnected && chainId !== activeChain.id;
   const bal = useBalance({ address, chainId: activeChain.id, query: { enabled: !!address && !wrong } });
   const { machine } = useOnchainMachine();
@@ -42,10 +40,9 @@ export function WalletPortfolio() {
           <p className="font-serif text-[22px]">Connect to see your onchain history.</p>
           <p className="t-label mt-1">Read-only: connecting shares your public address and nothing else.</p>
         </div>
-        <button className="btn btn-primary" onClick={() => setOpen(true)}>
+        <button className="btn btn-primary" onClick={openConnectModal}>
           Connect wallet
         </button>
-        <ConnectDialog open={open} onOpenChange={setOpen} />
       </div>
     );
   }

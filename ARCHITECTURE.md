@@ -3,7 +3,7 @@
 ```
  Browser ──────────────────────────────────────────────────────────────────────
   Next.js App Router pages (static shells) + client islands
-   ├─ wagmi/viem ── injected wallets (EIP-6963) ──────────────► Elysium RPC (reads, wallet txs)
+   ├─ wagmi/viem + Reown AppKit (EIP-6963, WalletConnect) ────────────► Elysium RPC (reads, wallet txs)
    ├─ TanStack Query ─► /api/market  /api/network  /api/protocol  /api/activity
    └─ /fairness verifier (lib/fairness/onchain.ts) ─ event + state reads ─► Elysium RPC
 
