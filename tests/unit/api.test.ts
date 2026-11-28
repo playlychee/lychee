@@ -1,36 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { GET as commit } from "@/app/api/demo/commit/route";
-import { POST as reveal } from "@/app/api/demo/reveal/route";
-import { commitmentFor } from "@/lib/fairness/rng";
+import { GET as activity } from "@/app/api/activity/route";
 import { formatPct, formatUsd, shortAddress } from "@/lib/utils";
 
-const SESSION = "0123456789abcdef0123456789abcdef";
-const req = (url: string, init?: RequestInit) => new Request(`http://test${url}`, { ...init, headers: { "x-forwarded-for": `10.0.0.${Math.floor(Math.random() * 250)}`, ...(init?.headers ?? {}) } });
-
-describe("demo beacon API", () => {
-  it("publishes a commitment that the later reveal satisfies", async () => {
-    const c = await (await commit(req(`/api/demo/commit?session=${SESSION}&nonce=4`))).json();
-    expect(c.commitment).toMatch(/^[0-9a-f]{64}$/);
-    const r = await (await reveal(req("/api/demo/reveal", { method: "POST", body: JSON.stringify({ session: SESSION, nonce: 4, clientSeed: "hello" }) }))).json();
-    expect(await commitmentFor(r.serverSeed)).toBe(c.commitment);
-    expect(r.demo).toBe(true);
-  });
-  it("derives a different seed per nonce", async () => {
-    const a = await (await commit(req(`/api/demo/commit?session=${SESSION}&nonce=1`))).json();
-    const b = await (await commit(req(`/api/demo/commit?session=${SESSION}&nonce=2`))).json();
-    expect(a.commitment).not.toBe(b.commitment);
-  });
-  it("validates input", async () => {
-    expect((await commit(req("/api/demo/commit?session=nothex&nonce=1"))).status).toBe(400);
-    expect((await commit(req(`/api/demo/commit?session=${SESSION}&nonce=-1`))).status).toBe(400);
-    expect((await reveal(req("/api/demo/reveal", { method: "POST", body: "{" }))).status).toBe(400);
-    expect((await reveal(req("/api/demo/reveal", { method: "POST", body: JSON.stringify({ session: SESSION, nonce: 1, clientSeed: "" }) }))).status).toBe(400);
-    expect((await reveal(req("/api/demo/reveal", { method: "POST", body: JSON.stringify({ session: SESSION, nonce: 1, clientSeed: "x".repeat(65) }) }))).status).toBe(400);
+describe("activity API", () => {
+  it("rejects an invalid player address", async () => {
+    const r = await activity(new Request("http://test/api/activity?player=nope", { headers: { "x-forwarded-for": "198.51.100.1" } }));
+    expect(r.status).toBe(400);
   });
   it("rate limits a single client", async () => {
     const statuses: number[] = [];
-    for (let i = 0; i < 30; i++) {
-      const r = await reveal(new Request("http://test/api/demo/reveal", { method: "POST", headers: { "x-forwarded-for": "192.0.2.77" }, body: JSON.stringify({ session: SESSION, nonce: i, clientSeed: "s" }) }));
+    for (let i = 0; i < 40; i++) {
+      const r = await activity(new Request("http://test/api/activity?player=nope", { headers: { "x-forwarded-for": "192.0.2.77" } }));
       statuses.push(r.status);
     }
     expect(statuses).toContain(429);

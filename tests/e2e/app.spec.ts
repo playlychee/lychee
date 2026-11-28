@@ -25,56 +25,30 @@ test.describe("navigation", () => {
   });
 });
 
-test.describe("honest states", () => {
-  test("protocol stats show an honest pre-launch state", async ({ page }) => {
+test.describe("live only", () => {
+  test("no page mentions a demo", async ({ page }) => {
+    for (const path of ["/", "/play", "/pool", "/activity", "/fairness", "/portfolio", "/docs", "/faq", "/about"]) {
+      await page.goto(path);
+      await expect(page.locator("body")).not.toContainText(/\bdemo\b/i);
+    }
+  });
+
+  test("protocol stats read the live contract", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByText("Pre-launch", { exact: true })).toBeVisible();
-    await expect(page.getByText(/every count is zero/)).toBeVisible();
+    await expect(page.getByText("Live · onchain", { exact: true })).toBeVisible({ timeout: 20_000 });
   });
 
-  test("activity never shows demo pulls", async ({ page }) => {
+  test("the machine reads its live state and asks for a wallet", async ({ page }) => {
+    await page.goto("/play");
+    await expect(page.locator("main")).toContainText(/Opening soon|Open|Restocking|Paused/, { timeout: 20_000 });
+    await expect(page.getByText("Connect a wallet to pull").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Pull/ }).first()).toBeDisabled();
+  });
+
+  test("activity lists confirmed onchain pulls only", async ({ page }) => {
     await page.goto("/activity");
-    await expect(page.getByText(/No confirmed pulls exist yet/)).toBeVisible();
-  });
-
-  test("paid pulls are disabled", async ({ page }) => {
-    await page.goto("/play");
-    await expect(page.getByRole("button", { name: /Paid pull/ }).first()).toBeDisabled();
-  });
-});
-
-test.describe("demo pull", () => {
-  test("pull → reveal → verify, recorded only as demo", async ({ page }) => {
-    await page.goto("/play");
-    const status = page.locator("#pull-status-desktop");
-    await expect(status).toContainText("Ready");
-    await page.getByRole("button", { name: "Pull a demo capsule" }).last().click();
-    const dialog = page.getByRole("dialog", { name: "Capsule result" });
-    await expect(dialog).toBeVisible({ timeout: 15_000 });
-    await expect(dialog.getByText("Demo result")).toBeVisible();
-    await expect(dialog.getByText("Commitment verified")).toBeVisible();
-    await expect(status).toContainText("Revealed");
-
-    // No automatic second pull
-    await page.waitForTimeout(1500);
-    await expect(page.getByRole("complementary", { name: "Machines and recent results" }).getByRole("listitem")).toHaveCount(1);
-
-    await dialog.getByRole("link", { name: "Verify pull" }).click();
-    await expect(page).toHaveURL(/\/fairness\?pull=demo-/);
-    await expect(page.getByText(/^Verified:/)).toBeVisible({ timeout: 10_000 });
-
-    await page.goto("/portfolio");
-    await expect(page.getByRole("cell", { name: /^demo-/ }).first()).toBeVisible();
-  });
-
-  test("return to machine resets without pulling again", async ({ page }) => {
-    await page.goto("/play");
-    await page.getByRole("button", { name: "Pull a demo capsule" }).last().click();
-    const dialog = page.getByRole("dialog", { name: "Capsule result" });
-    await expect(dialog).toBeVisible({ timeout: 15_000 });
-    await dialog.getByRole("button", { name: "Return to machine" }).click();
-    await expect(dialog).toBeHidden();
-    await expect(page.locator("#pull-status-desktop")).toContainText("Ready");
+    await expect(page.getByRole("heading", { name: "Onchain · confirmed" })).toBeVisible();
+    await expect(page.locator("main")).toContainText(/No pulls yet|Pull #|View/, { timeout: 20_000 });
   });
 });
 
@@ -106,12 +80,12 @@ test.describe("fairness verifier", () => {
     await page.goto("/fairness");
     await page.getByPlaceholder(/transaction hash/).fill("hello");
     await page.getByRole("button", { name: "Verify", exact: true }).click();
-    await expect(page.getByText(/Enter a demo pull ID \(demo-/)).toBeVisible();
+    await expect(page.getByText(/Enter a pull number \(for example/)).toBeVisible();
   });
 
-  test("explains unknown demo pulls", async ({ page }) => {
-    await page.goto("/fairness?pull=demo-00000000-9");
-    await expect(page.getByText(/isn't in this browser/)).toBeVisible();
+  test("explains pulls that don't exist", async ({ page }) => {
+    await page.goto("/fairness?pull=999999999");
+    await expect(page.getByText(/doesn't exist on the Lychee machine|RPC could not be reached/)).toBeVisible({ timeout: 20_000 });
   });
 });
 
@@ -144,7 +118,7 @@ test.describe("mobile @mobile", () => {
   test("machine and pull button come first on /play", async ({ page }) => {
     await page.goto("/play");
     const machine = await page.getByRole("img", { name: /Lychee capsule machine/ }).boundingBox();
-    const button = await page.getByRole("button", { name: "Pull a demo capsule" }).first().boundingBox();
+    const button = await page.getByRole("button", { name: /^Pull/ }).first().boundingBox();
     expect(machine && button && machine.y < button.y).toBeTruthy();
     expect(button!.y).toBeLessThan(900);
   });

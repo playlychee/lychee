@@ -18,7 +18,7 @@ Lychee shares Montra's broad vocabulary (near-black ground, editorial serif, com
 | `--up` | `#51B78A` | market up |
 | `--down` | `#C8636C` | market down (muted rose, distinct from crimson identity) |
 | `--crimson` | `#B84651` | identity: logo, capsules, pull button, Rare |
-| `--gold` | `#B6A078` | rarity only: Legendary, demo badge, brass |
+| `--gold` | `#B6A078` | rarity only: Legendary, brass |
 
 Rules: the page is charcoal and ivory. Crimson appears on the machine, capsules, logo and the single primary action of a screen. Gold is reserved for Legendary and the machine's brass. Never full-red or full-green surfaces.
 

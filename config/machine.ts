@@ -1,10 +1,9 @@
 /**
- * Machine configuration.
- *
- * The probabilities here are DEMO parameters. They are not approved real-money
- * odds. Production odds must come from the funded reward model, live inventory
- * and legal review — and are read from the deployed contract, not this file.
+ * Machine configuration. Lychee is live on Elysium mainnet; odds, price and inventory are
+ * read from the deployed contract. The constants here are the published defaults the UI
+ * shows before the contract has been read.
  */
+import { ACTIVE_NETWORK } from "./network";
 
 export type Rarity = "common" | "rare" | "legendary";
 
@@ -16,42 +15,40 @@ export const RARITY_META: Record<Rarity, { label: string; bps: number; tone: str
   legendary: { label: "Legendary", bps: 500, tone: "var(--gold)", description: "The deepest-rooted tokens of Elysium." },
 };
 
-export type AppMode = "demo" | "testnet" | "live";
+/**
+ * The live mainnet deployment (2026-11-28). Public addresses, baked in so the site is live
+ * without depending on hosting environment variables. Environment variables still override
+ * them for testnets and local stacks.
+ */
+export const MAINNET_DEPLOYMENT = {
+  machine: "0xA1F37C7508fe8313134F755F980B27eAA500b703",
+  randomness: "0x74E67C6425CAcA33a682A3a77760b55Cacf17AD7",
+  deployBlock: 12142727,
+} as const;
 
 // NEXT_PUBLIC_* values must be referenced literally so Next.js can inline them into the
 // browser bundle — a dynamic key lookup on process.env is always undefined client-side.
 const PUBLIC = {
-  APP_MODE: process.env.NEXT_PUBLIC_APP_MODE,
   PAID_PULLS_ENABLED: process.env.NEXT_PUBLIC_PAID_PULLS_ENABLED,
   MACHINE_ADDRESS: process.env.NEXT_PUBLIC_MACHINE_ADDRESS,
   PULL_PRICE_HYPE: process.env.NEXT_PUBLIC_PULL_PRICE_HYPE,
   RANDOMNESS_ADDRESS: process.env.NEXT_PUBLIC_RANDOMNESS_ADDRESS,
+  DEPLOY_BLOCK: process.env.NEXT_PUBLIC_MACHINE_DEPLOY_BLOCK,
 };
 
-export const APP_MODE: AppMode = (["demo", "testnet", "live"].includes(PUBLIC.APP_MODE ?? "") ? PUBLIC.APP_MODE : "demo") as AppMode;
+const addr = (v: string | undefined) => (/^0x[0-9a-fA-F]{40}$/.test(v ?? "") ? (v as `0x${string}`) : null);
+const onMainnet = ACTIVE_NETWORK.key === "mainnet";
+
+export const MACHINE_ADDRESS: `0x${string}` | null = addr(PUBLIC.MACHINE_ADDRESS) ?? (onMainnet ? MAINNET_DEPLOYMENT.machine : null);
+export const RANDOMNESS_ADDRESS: `0x${string}` | null = addr(PUBLIC.RANDOMNESS_ADDRESS) ?? (onMainnet ? MAINNET_DEPLOYMENT.randomness : null);
+export const MACHINE_DEPLOY_BLOCK = BigInt(PUBLIC.DEPLOY_BLOCK || (onMainnet && !addr(PUBLIC.MACHINE_ADDRESS) ? MAINNET_DEPLOYMENT.deployBlock : 0));
 
 /**
- * Paid pulls require ALL of the following and default to disabled:
- *  - NEXT_PUBLIC_PAID_PULLS_ENABLED=true
- *  - a deployed machine address
- *  - APP_MODE !== "demo"
- * Even then the contract itself must have paid pulls switched on by the admin.
+ * Paid pulls are offered whenever a machine is configured. The contract's own switch
+ * (`paidPullsEnabled`), pause state and inventory are read live and gate every pull.
+ * NEXT_PUBLIC_PAID_PULLS_ENABLED=false hides paid pulls entirely (maintenance).
  */
-export const PAID_PULLS_ENABLED =
-  PUBLIC.PAID_PULLS_ENABLED === "true" &&
-  !!PUBLIC.MACHINE_ADDRESS &&
-  APP_MODE !== "demo";
-
-export const MACHINE_ADDRESS = (/^0x[0-9a-fA-F]{40}$/.test(PUBLIC.MACHINE_ADDRESS ?? "") ? PUBLIC.MACHINE_ADDRESS : null) as `0x${string}` | null;
-
-export const RANDOMNESS_ADDRESS = (/^0x[0-9a-fA-F]{40}$/.test(PUBLIC.RANDOMNESS_ADDRESS ?? "") ? PUBLIC.RANDOMNESS_ADDRESS : null) as `0x${string}` | null;
-
-/**
- * True when this deployment offers real-money pulls. All product copy that describes
- * the launch state keys off this flag (and the live contract state) so the site never
- * claims to be a demo while money moves — or vice versa.
- */
-export const LIVE = PAID_PULLS_ENABLED;
+export const PAID_PULLS_ENABLED = !!MACHINE_ADDRESS && PUBLIC.PAID_PULLS_ENABLED !== "false";
 
 export const GENESIS = {
   id: "genesis",

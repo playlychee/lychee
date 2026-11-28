@@ -2,7 +2,7 @@
 
 ## 1. Frontend (Vercel or any Node host)
 
-The app needs **no secrets** to run in demo mode.
+The app needs **no secrets** to run. With no env vars set it boots on Elysium mainnet, pointed at the live deployment baked into `config/machine.ts` (`MAINNET_DEPLOYMENT`).
 
 ```bash
 pnpm install
@@ -14,7 +14,6 @@ Vercel: import the repo, framework *Next.js*, install `pnpm install`, build `pnp
 | Variable | Value |
 |---|---|
 | `NEXT_PUBLIC_APP_URL` | your production URL (metadata + OG) |
-| `LYCHEE_DEMO_SECRET` | random 32+ bytes (`openssl rand -hex 32`) |
 | `ELYSIUM_RPC_URL_SERVER` | provider RPC with key (server-only), recommended |
 | `NEXT_PUBLIC_X_URL` | official X account, once it exists |
 
@@ -49,7 +48,7 @@ NEXT_PUBLIC_CHAIN_ID=31337 ELYSIUM_RPC_URL_SERVER=http://127.0.0.1:8545 MACHINE_
 LYCHEE_LOCAL_MACHINE=$M pnpm test     # runs the onchain reader integration test
 ```
 
-Point the app at it with `NEXT_PUBLIC_NETWORK=local`, `NEXT_PUBLIC_MACHINE_ADDRESS=$M`, `NEXT_PUBLIC_APP_MODE=testnet`.
+Point the app at it with `NEXT_PUBLIC_NETWORK=local`, `NEXT_PUBLIC_MACHINE_ADDRESS=$M`, `NEXT_PUBLIC_RANDOMNESS_ADDRESS=$R`.
 
 ### Full local paid-pull test (one command)
 
@@ -74,7 +73,7 @@ Add `REVEALER_ADDRESS=<reveal signer>` to the deploy command so the reveal key g
 2. List and fund testnet reward tokens (`listReward`, `addInventory`).
 3. Run the reveal service (`services/revealer/README.md`) against the testnet RPC with `CHAIN_FILE=.secrets/chain.json`.
 4. Enable paid pulls on the contract (`setPaidPullsEnabled(true)`) — testnet only.
-5. Deploy the app with `NEXT_PUBLIC_NETWORK=testnet`, `NEXT_PUBLIC_APP_MODE=testnet`, `NEXT_PUBLIC_MACHINE_ADDRESS`, `NEXT_PUBLIC_MACHINE_DEPLOY_BLOCK`, `NEXT_PUBLIC_PAID_PULLS_ENABLED=true`.
+5. Deploy the app with `NEXT_PUBLIC_NETWORK=testnet`, `NEXT_PUBLIC_MACHINE_ADDRESS`, `NEXT_PUBLIC_RANDOMNESS_ADDRESS`, `NEXT_PUBLIC_MACHINE_DEPLOY_BLOCK`. Paid pulls are offered whenever a machine is configured; `NEXT_PUBLIC_PAID_PULLS_ENABLED=false` hides them (maintenance).
 
 ### Mainnet (Elysium 99901) — **requires explicit authorisation**
 

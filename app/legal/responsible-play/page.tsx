@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { ProsePage } from "@/components/lychee/prose-page";
-import { LIVE } from "@/config/machine";
 
 export const metadata: Metadata = { title: "Responsible Play", description: "Eligibility and responsible participation." };
 
@@ -10,11 +9,7 @@ export default function ResponsiblePlayPage() {
       eyebrow="Responsible play"
       title={<>Play for the <em>discovery.</em></>}
       lead="Lychee is designed to be enjoyed in small, deliberate moments — never as a way to make money."
-      draft={
-        LIVE
-          ? "Eligibility rules and protective measures below have not yet been confirmed by jurisdiction-specific legal review."
-          : "Eligibility rules and protective measures below must be confirmed by jurisdiction-specific legal review before paid participation is enabled."
-      }
+      draft="Eligibility rules and protective measures below have not yet been confirmed by jurisdiction-specific legal review."
     >
       <h2>Eligibility</h2>
       <ul>

@@ -10,22 +10,19 @@ import { RarityDistribution } from "@/components/machine/rarity-distribution";
 import { ActivityTable, LivePanel } from "@/components/markets/activity-feed";
 import { RewardMarket } from "@/components/markets/reward-market";
 import { TokenCollection } from "@/components/markets/token-collection";
-import { LIVE } from "@/config/machine";
 
 const STEPS = [
-  { n: "01", title: "Connect", body: "Connect an Elysium-compatible wallet. The demo machine works without one." },
+  { n: "01", title: "Connect", body: "Connect an Elysium-compatible wallet. Lychee offers to add the network for you." },
   { n: "02", title: "Open", body: "Review the machine, its entry requirements, published odds and available rewards." },
-  { n: "03", title: "Discover", body: "Reveal the result and inspect the transaction — or the demo proof — behind it." },
+  { n: "03", title: "Discover", body: "Reveal the result, claim it to your wallet and inspect the transaction behind it." },
 ] as const;
 
 const FAIRNESS = [
-  { q: "How outcomes are determined", a: "A committed server seed, your client seed and a nonce are hashed together. The first bytes choose the rarity band; the next choose a token within it." },
-  LIVE
-    ? { q: "Where randomness originates", a: "Paid pulls: an operator hash chain, committed before any pull and revealed in order, mixed with your seed. Elysium has no independent VRF yet; we'll switch when one exists." }
-    : { q: "Where randomness originates", a: "Today: a commit-reveal beacon for demo pulls. Elysium has no documented VRF, so paid pulls stay off until an independent source exists." },
+  { q: "How outcomes are determined", a: "A pre-committed operator seed, your own seed and the pull ID are hashed together onchain. One hash picks the rarity band; another picks a stocked token within it." },
+  { q: "Where randomness originates", a: "An operator hash chain, committed before any pull and revealed in order, mixed with your seed. Elysium has no independent VRF yet; we'll switch when one exists." },
   { q: "How probabilities are published", a: "Bands are fixed in basis points, shown before every pull and snapshotted per pull onchain so later changes can never touch a pending result." },
   { q: "How rewards are funded", a: "Only from pre-funded inventory held by the contract. Payments never fund earlier rewards; the machine closes if any tier runs dry." },
-  { q: "How you can verify a result", a: "Every demo pull stores its seeds. The verifier recomputes the commitment, the digest and the outcome in your browser." },
+  { q: "How you can verify a result", a: "Enter any pull number in the verifier. It reads the events from Elysium and recomputes the seed link, randomness, rarity and token in your browser." },
   { q: "What trust remains", a: "The operator could withhold a reveal (refunds follow after a timeout) and Elysium relies on one sequencer. We say so plainly." },
 ] as const;
 
@@ -43,7 +40,7 @@ export default function Home() {
           index="01"
           eyebrow="The collection"
           title={<>Inside the <em>machine.</em></>}
-          lead={LIVE ? "The top 15 tokens on Montra, each verified by contract address. Prices and inventory are live." : "The top 15 tokens on Montra, each verified by contract address. Prices are live; allocations are the Genesis demo's."}
+          lead="The top 15 tokens on Montra, each verified by contract address. Prices and inventory are live."
           aside={
             <Link href="/pool" className="link inline-flex items-center gap-1.5 text-[13.5px]">
               Full reward pool <ArrowRight size={13} aria-hidden />
@@ -133,14 +130,15 @@ export default function Home() {
               Explore the proof <ArrowUpRight size={14} aria-hidden />
             </Link>
             <pre className="num mt-10 overflow-x-auto border border-line bg-bg-1 p-4 text-[11.5px] leading-[19px] text-fg-1" style={{ borderRadius: 2 }}>
-{`commitment = sha256(serverSeed)        // shown first
-digest     = hmac_sha256(serverSeed,
-               clientSeed + ":" + nonce)
-rarity     = u32(digest[0..4]) % 10000
-             < 500  → legendary
-             < 3000 → rare
-             else   → common
-token      = sorted(available)[u32(digest[4..8]) % n]`}
+{`head   = keccak256(seed₀)       // committed first
+rand   = keccak256(seedₙ, yourSeed, pullId)
+rarity = keccak256(rand, pullId, "rarity")
+           % 10000
+           < 500  → legendary
+           < 3000 → rare
+           else   → common
+token  = stocked[keccak256(rand, pullId,
+           "token") % n]`}
             </pre>
             <OpenLychee className="pointer-events-none absolute right-0 top-0 hidden w-[110px] xl:block" opacity={0.3} />
           </div>

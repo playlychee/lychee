@@ -14,7 +14,7 @@ export default function PrivacyPage() {
       <ul>
         <li><strong>Your public wallet address</strong>, when you connect a wallet. It is used to read your balance and onchain history. Addresses and transactions on Elysium are public by nature.</li>
         <li><strong>Request metadata</strong> such as IP address, briefly held in memory by our servers for rate limiting and abuse prevention. It is not stored in a database.</li>
-        <li><strong>Demo history</strong>, stored only in your browser&rsquo;s local storage. It never leaves your device unless you share a pull ID.</li>
+        <li><strong>Your eligibility confirmation</strong> for each wallet, stored only in your browser&rsquo;s local storage.</li>
       </ul>
 
       <h2>What Lychee does not collect</h2>
@@ -28,7 +28,7 @@ export default function PrivacyPage() {
       <p>Your browser loads token artwork from the URLs provided by the Montra Markets API, and reads blockchain data through the Elysium RPC. Those services receive standard request information (such as your IP address) under their own policies. Our server fetches market data on your behalf without forwarding your identity.</p>
 
       <h2>Your choices</h2>
-      <p>You can disconnect your wallet at any time, and clear demo history with &ldquo;Reset demo&rdquo; or by clearing site data in your browser.</p>
+      <p>You can disconnect your wallet at any time and clear the stored confirmation by clearing site data in your browser. Onchain transactions are permanent and public, and cannot be deleted by Lychee or anyone else.</p>
     </ProsePage>
   );
 }

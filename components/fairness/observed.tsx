@@ -1,26 +1,50 @@
 "use client";
 
-import { useDemoState } from "@/hooks/use-demo-machine";
-import { useMounted } from "@/hooks/use-mounted";
-import { RarityBreakdown } from "@/components/machine/demo-history";
+import { RARITY_META, RARITIES, type Rarity } from "@/config/machine";
+import { useActivity } from "@/components/markets/activity-feed";
+import { RARITY_NAME } from "@/lib/fairness/onchain";
+import { formatInt } from "@/lib/utils";
 
-/** Historical results: observed demo distribution vs published odds (onchain history appears on /activity). */
+/** Observed rarity distribution of recent confirmed onchain pulls vs the published odds. */
 export function RarityBreakdownLive() {
-  const mounted = useMounted();
-  const s = useDemoState();
-  const pulls = mounted && s ? s.pulls : [];
+  const { data, isLoading } = useActivity();
+  const events = data?.status === "ok" ? data.events : [];
+  const counts: Record<Rarity, number> = { legendary: 0, rare: 0, common: 0 };
+  for (const e of events) counts[RARITY_NAME[e.rarity] ?? "common"]++;
+  const n = events.length;
   return (
     <div>
       <div className="mb-3 flex items-center gap-3">
-        <span className="panel-title">Historical results · your demo pulls</span>
-        <span className="tag border-gold/40 text-gold">Demo</span>
+        <span className="panel-title">Observed · recent onchain pulls</span>
+        <span className="tag border-up/40 text-up">Onchain</span>
       </div>
-      <RarityBreakdown pulls={pulls} />
+      <div className="card overflow-hidden">
+        <table className="w-full text-[13.5px]">
+          <thead>
+            <tr className="border-b border-line text-left">
+              {["Rarity", "Published", "Observed", "Pulls"].map((h) => (
+                <th key={h} scope="col" className="h-9 px-5 font-normal t-caption">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {[...RARITIES].reverse().map((r) => (
+              <tr key={r} className="h-11 border-b border-line/60 last:border-0">
+                <td className="px-5" style={{ color: r === "common" ? "var(--fg)" : RARITY_META[r].tone }}>{RARITY_META[r].label}</td>
+                <td className="num px-5">{(RARITY_META[r].bps / 100).toFixed(2)}%</td>
+                <td className="num px-5">{isLoading ? "…" : n ? `${((counts[r] / n) * 100).toFixed(1)}%` : "—"}</td>
+                <td className="num px-5">{isLoading ? "…" : formatInt(counts[r])}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p className="t-caption mt-2">
-        {pulls.length < 50
-          ? "Small samples drift from the published odds; that is expected."
-          : `Across ${pulls.length} pulls in this browser.`}{" "}
-        Confirmed onchain history appears on the Activity page once a machine is live.
+        {data?.status === "unavailable"
+          ? "Onchain history is unavailable right now — the RPC didn't respond."
+          : n === 0
+            ? "No settled pulls yet. This fills in from PullSettled events as soon as people pull."
+            : `Across the latest ${formatInt(n)} settled pulls. Small samples drift from the published odds; that is expected.`}
       </p>
     </div>
   );

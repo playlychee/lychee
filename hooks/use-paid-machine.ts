@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { formatUnits, toHex, type Address, type Hash } from "viem";
 import { useBalance, useConnection, usePublicClient, useWriteContract } from "wagmi";
-import { GENESIS, MACHINE_ADDRESS, RARITIES, type Rarity } from "@/config/machine";
+import { GENESIS, MACHINE_ADDRESS, MACHINE_DEPLOY_BLOCK, RARITIES, type Rarity } from "@/config/machine";
 import { activeChain } from "@/lib/blockchain/chains";
 import { lycheeMachineAbi } from "@/lib/blockchain/machine-abi";
 import { friendlyWalletError } from "@/components/wallet/connect-button";
@@ -99,7 +99,7 @@ export function usePendingPulls(player?: Address, machine?: OnchainMachine | nul
     refetchInterval: 10_000,
     queryFn: async () => {
       const to = await client!.getBlockNumber();
-      const floor = BigInt(process.env.NEXT_PUBLIC_MACHINE_DEPLOY_BLOCK || "0");
+      const floor = MACHINE_DEPLOY_BLOCK;
       const from = to > LOOKBACK && to - LOOKBACK > floor ? to - LOOKBACK : floor;
       const logs = await client!.getContractEvents({
         address: MACHINE_ADDRESS!,
@@ -177,7 +177,7 @@ export function usePaidMachine() {
       : machine.paused
         ? "The machine is paused."
         : !machine.paidPullsEnabled
-          ? "Paid pulls are switched off onchain."
+          ? "The machine opens soon — pulls aren't switched on yet."
           : !machine.isOpen
             ? "The machine is closed: a rarity tier has no capsules left for new pulls."
             : !isConnected

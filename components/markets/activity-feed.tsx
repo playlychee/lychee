@@ -42,10 +42,10 @@ export function ActivityTable({ player, limit = 12, emptyTitle }: { player?: str
         <p className="font-serif text-[26px] leading-tight">{emptyTitle ?? <>The garden is <em>quiet.</em></>}</p>
         <p className="t-label mx-auto mt-3 max-w-[460px]">
           {data.status === "pre-launch"
-            ? `No confirmed pulls exist yet — ${data.reason} Demo pulls are never shown here.`
+            ? `No confirmed pulls exist yet — ${data.reason}`
             : data.status === "unavailable"
               ? `Onchain activity could not be read right now (${data.reason}). Nothing is shown rather than something invented.`
-              : "No confirmed pulls in the indexed range yet."}
+              : "No pulls yet. Be the first — every settled pull appears here within seconds."}
         </p>
       </div>
     );
@@ -126,7 +126,7 @@ export function LivePanel() {
           <dd className="text-right">{act.data?.status === "ok" ? `blocks ${formatInt(act.data.fromBlock)}–${formatInt(act.data.toBlock)}` : act.data?.status === "pre-launch" ? "Waiting for deployment" : "…"}</dd>
         </div>
       </dl>
-      <p className="t-caption mt-auto pt-5">Activity comes from indexed <span className="num">PullSettled</span> events on the Lychee machine contract — never from the demo.</p>
+      <p className="t-caption mt-auto pt-5">Activity comes from indexed <span className="num">PullSettled</span> events on the Lychee machine contract.</p>
     </div>
   );
 }

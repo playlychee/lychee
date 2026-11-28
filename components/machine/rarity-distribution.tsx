@@ -13,13 +13,12 @@ const ORDER: Rarity[] = ["legendary", "rare", "common"];
 export function RarityDistribution() {
   const market = useMarketMap();
   const view = useInventoryView();
-  const live = view.source === "onchain";
 
   return (
     <div>
       <div className="card p-5 sm:p-7">
         <div className="flex items-baseline justify-between">
-          <span className="panel-title">Genesis Machine · {live ? "live onchain parameters" : "demo parameters"}</span>
+          <span className="panel-title">Genesis Machine · live onchain parameters</span>
           <span className="t-caption num">10,000 bps</span>
         </div>
         <OddsBar className="mt-5" height={14} bps={view.bps} />
@@ -29,11 +28,11 @@ export function RarityDistribution() {
           const tokens = REGISTRY.filter((t) => t.rarity === r);
           const values = tokens.map((t) => {
             const p = market.map.get(t.address)?.priceUsd;
-            return p != null ? p * (view.get(t.address).perCapsule || t.demoQuantity) : null;
+            return p != null ? p * (view.get(t.address).perCapsule || t.quantity) : null;
           });
           const known = values.filter((v): v is number => v != null);
           const tier = view.tier(r);
-          const qtys = tokens.map((t) => view.get(t.address).perCapsule || t.demoQuantity);
+          const qtys = tokens.map((t) => view.get(t.address).perCapsule || t.quantity);
           return (
             <div key={r} className="flex flex-col bg-bg-1 p-6">
               <div className="flex items-center gap-3">
@@ -63,7 +62,7 @@ export function RarityDistribution() {
                 </div>
                 <div className="flex justify-between gap-3">
                   <dt className="text-fg-1">Inventory</dt>
-                  <dd className="num text-right">{live ? `${formatInt(tier.left)} capsules onchain` : `${formatInt(tier.left)} / ${formatInt(tier.total ?? 0)} demo · 0 funded`}</dd>
+                  <dd className="num text-right">{formatInt(tier.left)} capsules onchain</dd>
                 </div>
                 <div className="flex justify-between gap-3">
                   <dt className="text-fg-1">Within tier</dt>
@@ -75,9 +74,7 @@ export function RarityDistribution() {
         })}
       </div>
       <p className="t-caption mt-4 max-w-[760px]">
-        {live
-          ? "These odds and inventories are read from the deployed contract and snapshotted for each pull. Value estimates move with the market and are never guaranteed."
-          : "These are demonstration parameters, not approved real-money odds. Value estimates move with the market and are never guaranteed."}{" "}
+        {"These odds and inventories are read from the deployed contract and snapshotted for each pull. Value estimates move with the market and are never guaranteed."}{" "}
         If any tier runs out, the machine closes rather than silently re-weighting the odds.
       </p>
     </div>

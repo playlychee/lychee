@@ -17,7 +17,6 @@ const RPC = process.env.NEXT_PUBLIC_ELYSIUM_RPC_URL || "https://rpc.elysium.kine
 const API = process.env.MARKET_DATA_API_URL || "https://api.montramarkets.xyz";
 const REGISTRY = "0xF1E2FA75422F889e565F3142bdbf60B28dce2aa7";
 const TARGET_USD = { legendary: 3.4, rare: 0.85, common: 0.3 }; // per capsule
-const DEMO_CAPSULES = { legendary: 12, rare: 40, common: 60 };
 const write = process.argv.includes("--write");
 
 const lensAbi = JSON.parse(readFileSync("services/restock/abis/LaunchLens.json", "utf8"));
@@ -60,7 +59,7 @@ if (write) {
     body.push(`  // ${tier[0].toUpperCase()}${tier.slice(1)}`);
     for (const r of rows.filter((x) => x.rarity === tier)) {
       body.push(
-        `  { address: "${r.address}", symbol: "${r.symbol}", name: "${r.name}", decimals: ${r.decimals}, quote: "${r.quote}", rarity: "${r.rarity}", demoQuantity: ${r.qty.toLocaleString("en-US").replace(/,/g, "_")}, demoCapsules: ${DEMO_CAPSULES[tier]}, verified: v },`,
+        `  { address: "${r.address}", symbol: "${r.symbol}", name: "${r.name}", decimals: ${r.decimals}, quote: "${r.quote}", rarity: "${r.rarity}", quantity: ${r.qty.toLocaleString("en-US").replace(/,/g, "_")}, verified: v },`,
       );
     }
   }

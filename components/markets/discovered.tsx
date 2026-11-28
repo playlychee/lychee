@@ -11,17 +11,14 @@ import { TokenAvatar } from "./token-avatar";
 export function PoolSets() {
   const q = useMarket();
   const view = useInventoryView();
-  const live = view.source === "onchain";
   const total = q.data?.status === "ok" ? q.data.data.discoveredTotal : null;
   const sets = [
     { k: "Discovered", v: total != null ? formatInt(total) : "…", d: "Tokens launched on Elysium via Montra, per its public API. Discovery is not approval." },
-    { k: "Approved", v: String(REGISTRY.length), d: "Verified by contract address, symbol and decimals onchain. Eligible for the demo machine." },
-    live
-      ? { k: "Funded", v: view.loading ? "…" : String(view.fundedCount), d: "Deposited in the deployed Lychee machine and drawable right now. Read live from the contract." }
-      : { k: "Funded", v: "0", d: "Deposited in a deployed Lychee contract. None yet — paid pulls are disabled." },
+    { k: "In the machine", v: String(REGISTRY.length), d: "Montra's top 15 by market cap, verified by contract address, symbol and decimals onchain." },
+    { k: "Funded", v: view.loading ? "…" : String(view.fundedCount), d: "Deposited in the deployed Lychee machine and drawable right now. Read live from the contract." },
   ];
   return (
-    <div className="grid gap-px overflow-hidden border border-line bg-line sm:grid-cols-3" style={{ borderRadius: 2 }}>
+    <div className="grid gap-px overflow-hidden border border-line bg-line grid-cols-1 sm:grid-cols-3" style={{ borderRadius: 2 }}>
       {sets.map((s, i) => (
         <div key={s.k} className="bg-bg-1 p-6">
           <div className="flex items-baseline justify-between">

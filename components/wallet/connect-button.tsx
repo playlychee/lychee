@@ -189,7 +189,7 @@ export function ConnectDialog({ open, onOpenChange }: { open: boolean; onOpenCha
           )}
           {list.length === 1 && list[0].id === "injected" && (
             <p className="px-5 pb-5 t-caption">
-              No wallet extension announced itself. Install an EVM wallet such as MetaMask or Rabby, then add Elysium (chain ID {ACTIVE_NETWORK.chainId}). The demo machine works without a wallet.
+              No wallet extension announced itself. Install an EVM wallet such as MetaMask or Rabby, then add Elysium (chain ID {ACTIVE_NETWORK.chainId}).
             </p>
           )}
         </Dialog.Content>

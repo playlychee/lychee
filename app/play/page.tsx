@@ -3,7 +3,7 @@ import { GenesisExperience } from "@/components/machine/genesis-experience";
 
 export const metadata: Metadata = {
   title: "Play",
-  description: "Turn the crank of the Genesis Machine. Free demo pulls with verifiable commit-reveal randomness.",
+  description: "Turn the crank of the Genesis Machine. Paid onchain pulls on Elysium, settled by the contract and verifiable in your browser.",
 };
 
 export default function PlayPage() {

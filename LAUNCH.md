@@ -96,17 +96,16 @@ Check the machine is open: `NEXT_PUBLIC_MACHINE_ADDRESS=$MACHINE pnpm ops`. Ever
 
 | Variable | Value |
 |---|---|
-| `NEXT_PUBLIC_APP_MODE` | `live` |
 | `NEXT_PUBLIC_NETWORK` | `mainnet` |
 | `NEXT_PUBLIC_MACHINE_ADDRESS` | `$MACHINE` |
 | `NEXT_PUBLIC_RANDOMNESS_ADDRESS` | `$RANDOMNESS` |
 | `NEXT_PUBLIC_MACHINE_DEPLOY_BLOCK` | `$DEPLOY_BLOCK` |
-| `NEXT_PUBLIC_PAID_PULLS_ENABLED` | `true` |
 | `NEXT_PUBLIC_PULL_PRICE_HYPE` | `0.01` |
 | `NEXT_PUBLIC_APP_URL` | your production URL |
-| `LYCHEE_DEMO_SECRET` | output of `openssl rand -hex 32` |
 
 Redeploy, since `NEXT_PUBLIC_*` values are baked in at build time.
+
+The current mainnet deployment (`LycheeMachine` `0xA1F37C7508fe8313134F755F980B27eAA500b703`, `HashChainRandomness` `0x74E67C6425CAcA33a682A3a77760b55Cacf17AD7`, deploy block 12142727) is baked into `config/machine.ts` as `MAINNET_DEPLOYMENT`, so the address and block variables are only needed to point at a different deployment. Leave `NEXT_PUBLIC_PAID_PULLS_ENABLED` unset; setting it to `false` hides pulls for maintenance.
 
 ## 7. Open the machine (asks for the deployer password)
 

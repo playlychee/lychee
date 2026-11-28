@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { ArrowUpRight, Check, RotateCcw, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Check, RotateCcw } from "lucide-react";
 import { useId } from "react";
 import { RARITY_META, type Rarity } from "@/config/machine";
 import { explorerTx } from "@/config/network";
@@ -49,10 +49,9 @@ function CapsuleHalves({ rarity, open }: { rarity: Rarity; open: boolean }) {
   );
 }
 
-/** What the reveal overlay shows — produced by either the demo or an onchain settlement. */
+/** What the reveal overlay shows — produced by an onchain settlement. */
 export interface RevealResult {
   id: string;
-  kind: "demo" | "onchain";
   rarity: Rarity;
   token: string;
   symbol: string;
@@ -92,7 +91,6 @@ export function Reveal({
   const revealed = phase === "revealed";
   const est = market?.priceUsd != null && result ? market.priceUsd * result.quantity : null;
   const meta = result ? RARITY_META[result.rarity] : null;
-  const onchain = result?.kind === "onchain";
   const settleUrl = result?.settleTx ? explorerTx(result.settleTx) : null;
 
   return (
@@ -138,7 +136,7 @@ export function Reveal({
                 <span className="tag" style={{ color: meta.tone, borderColor: "currentColor" }}>
                   {meta.label}
                 </span>
-                {onchain ? <span className="tag border-up/40 text-up">Settled onchain</span> : <span className="tag border-gold/40 text-gold">Demo result</span>}
+                <span className="tag border-up/40 text-up">Settled onchain</span>
               </div>
               <h3 className="t-title mt-3">
                 {formatInt(result.quantity)} <span className="serif-italic">{result.symbol}</span>
@@ -152,29 +150,16 @@ export function Reveal({
                 </div>
                 <div className="p-3">
                   <dt className="panel-title">Settlement</dt>
-                  {onchain ? (
-                    <>
-                      <dd className="mt-1 text-[13px] text-fg-1">{claim?.state === "done" ? "Claimed to your wallet" : "Credited · ready to claim"}</dd>
-                      <dd className="t-caption num">{result.id.replace("pull-", "pull #")}</dd>
-                    </>
-                  ) : (
-                    <>
-                      <dd className="mt-1 text-[13px] text-fg-1">Demo · nothing transferred</dd>
-                      <dd className="t-caption flex items-center gap-1 text-up">
-                        <ShieldCheck size={12} aria-hidden /> Commitment verified
-                      </dd>
-                    </>
-                  )}
+                  <dd className="mt-1 text-[13px] text-fg-1">{claim?.state === "done" ? "Claimed to your wallet" : "Credited · ready to claim"}</dd>
+                  <dd className="t-caption num">{result.id.replace("pull-", "pull #")}</dd>
                 </div>
               </dl>
               <p className="t-caption mt-3">
-                {onchain
-                  ? "Estimates use live Montra prices and are not a guarantee of value. Your reward stays claimable in the contract until you claim it."
-                  : "Estimates use live Montra prices and are not a guarantee of value. Demo rewards cannot be claimed."}
+                Estimates use live Montra prices and are not a guarantee of value. Your reward stays claimable in the contract until you claim it.
               </p>
               {claim?.state === "error" && <p role="alert" className="mt-2 text-[12.5px] text-crimson">{claim.error}</p>}
               <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-                {onchain && onClaim && claim?.state !== "done" && (
+                {onClaim && claim?.state !== "done" && (
                   <button onClick={onClaim} className="btn btn-crimson btn-sm" disabled={claim?.state === "signing" || claim?.state === "pending"}>
                     {claim?.state === "signing" ? "Check wallet…" : claim?.state === "pending" ? "Claiming…" : `Claim ${result.symbol}`}
                   </button>
@@ -187,17 +172,14 @@ export function Reveal({
                 <button onClick={onClose} className="btn btn-primary btn-sm">
                   <RotateCcw size={14} aria-hidden /> Return to machine
                 </button>
-                {onchain ? (
-                  settleUrl && (
-                    <a href={settleUrl} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">
-                      View transaction <ArrowUpRight size={13} aria-hidden />
-                    </a>
-                  )
-                ) : (
-                  <Link href={`/fairness?pull=${result.id}`} className="btn btn-secondary btn-sm">
-                    Verify pull
-                  </Link>
+                {settleUrl && (
+                  <a href={settleUrl} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">
+                    View transaction <ArrowUpRight size={13} aria-hidden />
+                  </a>
                 )}
+                <Link href={`/fairness?pull=${result.id.replace("pull-", "")}`} className="btn btn-secondary btn-sm">
+                  Verify pull
+                </Link>
                 <a href={EXTERNAL.montraToken(result.token)} target="_blank" rel="noreferrer" className={cn("btn btn-ghost btn-sm")}>
                   Token market <ArrowUpRight size={13} aria-hidden />
                 </a>

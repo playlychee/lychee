@@ -30,9 +30,9 @@ export function PaidControls({ p, hypeUsd, slot }: { p: Paid; hypeUsd: number | 
     return (
       <div className="flex flex-col gap-2.5">
         <button className="btn btn-secondary btn-lg w-full" disabled>
-          <Lock size={14} aria-hidden /> Paid pulls are disabled in this deployment
+          <Lock size={14} aria-hidden /> Pulls are paused for maintenance
         </button>
-        <p className="t-caption">Paid pulls stay off until independent randomness, an audit, a funded inventory and legal review are complete.</p>
+        <p className="t-caption">The machine and every reward stay safe in the contract. Claims and refunds keep working.</p>
       </div>
     );
   }

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { ProsePage } from "@/components/lychee/prose-page";
-import { LIVE } from "@/config/machine";
 
 export const metadata: Metadata = { title: "Terms of Service", description: "Draft terms of service for Lychee." };
 
@@ -9,14 +8,10 @@ export default function TermsPage() {
     <ProsePage
       eyebrow="Legal"
       title={<>Terms of <em>service.</em></>}
-      draft={
-        LIVE
-          ? "These terms are a working draft and have not yet been reviewed by qualified counsel. They apply to paid pulls now; they will be updated once legal review is complete."
-          : "These terms are a working draft prepared for review by qualified counsel. They have not been reviewed and must not be relied on. Paid participation will not be enabled until they are finalised."
-      }
+      draft="These terms are a working draft and have not yet been reviewed by qualified counsel. They apply to paid pulls now; they will be updated once legal review is complete."
       toc={[
         { id: "scope", label: "Scope" },
-        { id: "demo", label: LIVE ? "Free demo" : "Demo mode" },
+        { id: "results", label: "How results are decided" },
         { id: "eligibility", label: "Eligibility" },
         { id: "paid", label: "Paid pulls" },
         { id: "risks", label: "Risks" },
@@ -28,8 +23,8 @@ export default function TermsPage() {
       <h2 id="scope">1. Scope</h2>
       <p>These terms govern your use of the Lychee website and any Lychee smart contracts on the Elysium network (together, the &ldquo;Service&rdquo;). By using the Service you agree to them. If you do not agree, do not use the Service.</p>
 
-      <h2 id="demo">2. {LIVE ? "Free demo" : "Demo mode"}</h2>
-      <p>{LIVE ? "Alongside paid pulls, the Service offers a free demo." : "The Service currently operates in demo mode."} Demo pulls are free, involve no deposit and transfer no assets. Demo results have no monetary value, cannot be claimed or exchanged, and are stored only in your browser.</p>
+      <h2 id="results">2. How results are decided</h2>
+      <p>Each result is decided by the Lychee smart contract from a seed committed in advance by Lychee&rsquo;s operator, combined with a seed chosen by your browser. This randomness is operator-provided and has not been independently audited; the method, and what you can and cannot verify, is published on the fairness page. Animations never affect a result.</p>
 
       <h2 id="eligibility">3. Eligibility</h2>
       <p>Paid participation is available only to persons who are of legal age in their jurisdiction (and in any case at least 18), who are not located in or residents of a restricted jurisdiction, and who are not otherwise prohibited by law from participating. You must not use any tool or technique to circumvent eligibility or location controls.</p>

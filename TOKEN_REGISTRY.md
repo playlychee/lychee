@@ -7,8 +7,8 @@ Source of truth: [`config/tokens.ts`](config/tokens.ts). Re-verify any time with
 | Set | Meaning | Count (2026-11-27) |
 |---|---|---|
 | **Discovered** | Any token the Montra API returns for Elysium | ~110,000 (`/api/tokens` total) |
-| **Approved** | Verified by contract address and eligible for the *demo* machine | 14 |
-| **Funded** | Deposited in a deployed `LycheeMachine` — the only tokens that can ever be won | **0** (not deployed) |
+| **Approved** | Verified by contract address and listed in the live machine | 15 |
+| **Funded** | Deposited in the deployed `LycheeMachine` — the only tokens that can ever be won | read live onchain (`/pool`, `pnpm ops`) |
 
 The UI labels each set explicitly (`/pool`). "Approved" is not an endorsement and not financial advice.
 
@@ -40,9 +40,9 @@ MONTRA and BLOB are quoted in KNTQ (`0xe45a355d9e9cad2ad85f2d03e3ee3102a036acf0`
 
 | Check | Status |
 |---|---|
-| Contract address from official source (Montra API) | ✓ all 14 |
-| `symbol()` / `decimals()` onchain | ✓ all 14 (`pnpm verify:tokens`) |
-| Active market with 24h volume and holders | ✓ all 14 (see script output) |
+| Contract address from official source (Montra API) | ✓ all 15 |
+| `symbol()` / `decimals()` onchain | ✓ all 15 (`pnpm verify:tokens`) |
+| Active market with 24h volume and holders | ✓ all 15 (see script output) |
 | Artwork source | Montra `imageUrl` (Montra metadata API or IPFS gateways); rendered with a monogram fallback, `referrerPolicy=no-referrer` |
 | Transfer behaviour (fee-on-transfer, rebasing, blocklist, pausable, hooks) | ✓ all 15: exact transfers into the machine (`addInventory` exact-amount check) and out (`withdrawInventory`, `claim`) on a mainnet fork. See `contracts/test/fork/RewardTokensFork.t.sol` and `scripts/fork-rehearsal.mjs`. |
 | Impersonation | Symbols can be copied on Montra; only the addresses above are trusted. MONTRA's address matches the Montra registry onchain. |
@@ -55,6 +55,6 @@ MONTRA and BLOB are quoted in KNTQ (`0xe45a355d9e9cad2ad85f2d03e3ee3102a036acf0`
 ## Adding a token
 
 1. Get its address from an official source; never from a ticker search alone.
-2. Add it to `config/tokens.ts` with rarity, demo quantity and capsules.
+2. Add it to `config/tokens.ts` with rarity and `quantity` (tokens per capsule, the onchain listing amount).
 3. Run `pnpm verify:tokens` — it must print ✓.
 4. Before funding: fork-test transfers, confirm decimals in the funding script, then `listReward` + `addInventory` from the operator multisig.

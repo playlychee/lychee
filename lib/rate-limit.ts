@@ -2,7 +2,7 @@ import "server-only";
 
 /**
  * Minimal in-memory token bucket, keyed by client IP. Per server instance only —
- * good enough to stop a single client hammering the demo beacon or our market
+ * good enough to stop a single client hammering our activity or market
  * proxy. Use a shared store (e.g. Upstash/Redis) behind a multi-instance deploy.
  */
 const buckets = new Map<string, { tokens: number; at: number }>();

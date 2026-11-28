@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
 import { NAV, SITE } from "@/config/site";
-import { APP_MODE } from "@/config/machine";
 import { cn } from "@/lib/utils";
 import { ConnectButton } from "@/components/wallet/connect-button";
 import { NetworkStatus } from "@/components/wallet/network-status";
@@ -27,11 +26,6 @@ export function SiteHeader() {
         <Link href="/" className="flex items-center" aria-label="Lychee home">
           <Wordmark size={25} />
         </Link>
-        {APP_MODE === "demo" && (
-          <span className="tag hidden border-gold/40 text-gold sm:inline-flex" title="Demo mode: no real-money pulls, nothing is transferred">
-            Demo
-          </span>
-        )}
 
         <nav aria-label="Primary" className="ml-4 hidden h-full items-center gap-1 lg:flex">
           {NAV.map((n) => {
@@ -94,7 +88,6 @@ export function SiteHeader() {
                 </nav>
                 <div className="mt-5 flex items-center gap-2 px-4">
                   <NetworkStatus />
-                  {APP_MODE === "demo" && <span className="tag border-gold/40 text-gold">Demo mode</span>}
                 </div>
               </Dialog.Content>
             </Dialog.Portal>

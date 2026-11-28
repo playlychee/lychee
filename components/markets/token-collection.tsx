@@ -18,7 +18,6 @@ const ORDER = { legendary: 0, rare: 1, common: 2 } as const;
 export function TokenCollection() {
   const market = useMarketMap();
   const view = useInventoryView();
-  const live = view.source === "onchain";
   const scroller = useRef<HTMLDivElement>(null);
   const tokens = [...REGISTRY].sort((a, b) => ORDER[a.rarity] - ORDER[b.rarity]);
 
@@ -92,11 +91,11 @@ export function TokenCollection() {
                 <dl className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3 text-[12px]">
                   <div>
                     <dt className="t-caption">Per capsule</dt>
-                    <dd className="num text-fg">{formatInt(inv.perCapsule || t.demoQuantity)}</dd>
+                    <dd className="num text-fg">{formatInt(inv.perCapsule || t.quantity)}</dd>
                   </div>
                   <div className="text-right">
                     <dt className="t-caption">Inventory</dt>
-                    <dd className="num text-fg">{live && !inv.listed ? "not funded" : `${formatInt(left)}${live ? "" : " demo"}`}</dd>
+                    <dd className="num text-fg">{left > 0 ? formatInt(left) : "not funded"}</dd>
                   </div>
                 </dl>
               </div>

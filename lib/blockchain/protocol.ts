@@ -1,13 +1,13 @@
 import "server-only";
 import { createPublicClient, http, parseAbiItem, type Address } from "viem";
-import { MACHINE_ADDRESS } from "@/config/machine";
+import { MACHINE_ADDRESS, MACHINE_DEPLOY_BLOCK } from "@/config/machine";
 import { activeChain } from "./chains";
 import { lycheeMachineAbi } from "./machine-abi";
 
 /**
  * Onchain reads for live protocol statistics and activity. Only CONFIRMED
  * onchain events are ever counted. With no deployed machine, everything reports
- * an honest `pre-launch` state — never demo data.
+ * an honest `pre-launch` state — never invented data.
  */
 
 export type ProtocolStats =
@@ -70,7 +70,7 @@ export async function readActivity({ player, lookback = 200_000n }: { player?: A
   try {
     const c = client();
     const to = await c.getBlockNumber();
-    const deployBlock = BigInt(process.env.NEXT_PUBLIC_MACHINE_DEPLOY_BLOCK ?? "0");
+    const deployBlock = MACHINE_DEPLOY_BLOCK;
     const from = to > lookback ? (to - lookback > deployBlock ? to - lookback : deployBlock) : deployBlock;
     const logs = await c.getLogs({ address: MACHINE_ADDRESS, event: settledEvent, args: player ? { player } : undefined, fromBlock: from, toBlock: to });
     const recent = logs.slice(-50).reverse();

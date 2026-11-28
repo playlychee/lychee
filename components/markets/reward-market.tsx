@@ -29,7 +29,6 @@ const RANK: Record<Rarity, number> = { legendary: 0, rare: 1, common: 2 };
 export function RewardMarket({ limit, withSparklines = true }: { limit?: number; withSparklines?: boolean }) {
   const market = useMarketMap();
   const view = useInventoryView();
-  const live = view.source === "onchain";
   const inv = Object.fromEntries(REGISTRY.map((t) => [t.address.toLowerCase(), view.get(t.address).capsules]));
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
@@ -46,7 +45,7 @@ export function RewardMarket({ limit, withSparklines = true }: { limit?: number;
       rank: mcapRank.indexOf(t.address) + 1,
       left: inv[t.address.toLowerCase()] ?? 0,
       odds: view.get(t.address).oddsBps,
-      qty: view.get(t.address).perCapsule || t.demoQuantity,
+      qty: view.get(t.address).perCapsule || t.quantity,
       listed: view.get(t.address).listed,
     }));
     const val = (r: (typeof list)[number]): number => {
@@ -159,8 +158,8 @@ export function RewardMarket({ limit, withSparklines = true }: { limit?: number;
                   </td>
                   <td className="num px-3 text-right">{(odds / 100).toFixed(2)}%</td>
                   <td className="px-3 text-right">
-                    <div className="num">{left > 0 ? `${formatInt(left)}${live ? "" : " demo"}` : <span className="text-crimson">{live && !listed ? "Not funded" : "Unavailable"}</span>}</div>
-                    <div className="t-caption">{live ? "capsules onchain" : "0 funded onchain"}</div>
+                    <div className="num">{left > 0 ? formatInt(left) : <span className="text-crimson">{!listed ? "Not listed" : "Not funded"}</span>}</div>
+                    <div className="t-caption">capsules onchain</div>
                   </td>
                   <td className="px-3 text-right">
                     <a href={EXTERNAL.montraToken(t.address)} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm" aria-label={`${t.symbol} market on Montra`}>
@@ -206,9 +205,7 @@ export function RewardMarket({ limit, withSparklines = true }: { limit?: number;
 
       <p className="t-caption mt-4">
         Prices and 24h change from the Montra Markets public API, refreshed every 30s. &ldquo;Per capsule&rdquo; values are estimates at current prices, not guarantees.
-        {live
-          ? "Inventory, amounts and chances are read live from the Lychee machine contract."
-          : "Inventory shows the demo allocation in this browser; onchain-funded inventory is 0 until a Lychee machine contract is deployed and funded."}
+        Inventory, amounts and chances are read live from the Lychee machine contract.
       </p>
     </div>
   );

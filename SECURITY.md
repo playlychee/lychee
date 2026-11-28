@@ -1,8 +1,8 @@
 # SECURITY — threat model and launch gate
 
-> **Status: NOT AUDITED. NOT DEPLOYED. Paid pulls DISABLED.** Nothing in this repository has been reviewed by an independent auditor. Do not describe it as audited or "provably fair".
+> **Status: NOT AUDITED. Live on Elysium mainnet with paid pulls.** Nothing in this repository has been reviewed by an independent auditor. Randomness is operator-provided, a single admin key controls the machine, there has been no legal review, and there are no spending limits or self-exclusion. Do not describe it as audited or "provably fair".
 
-## Assets at risk (once live)
+## Assets at risk
 
 Player payments in escrow · funded reward inventory · settled-but-unclaimed rewards · proceeds · admin/operator keys · the hash-chain secret · the integrity of published odds.
 
@@ -27,13 +27,12 @@ Player payments in escrow · funded reward inventory · settled-but-unclaimed re
 
 ## Residual risks (known, unresolved)
 
-1. **Randomness.** `HashChainRandomness` is operator-provided. The operator can (a) withhold a reveal, forcing a refund when an outcome is unfavourable — a selective-abort bias; (b) knowing future seeds, insert its own pulls ahead of a pending request to steer which seed it receives. Elysium's single sequencer is also trusted for ordering. **This is why paid pulls are disabled.**
-2. **Demo beacon.** Stateless HMAC; seeds for future nonces can be requested in advance and the fallback secret is public. Acceptable only because demo outcomes have no value.
-3. **Unbounded loops** over a tier's rewards are capped at 64 per tier (gas bound).
-4. **Admin power.** The admin can change odds for *future* pulls, withdraw unreserved inventory and proceeds. Use a multisig with a timelock before launch.
-5. **Token risk.** Rewards can lose value; token contracts may be upgradeable or have owner controls. Transfer behaviour testing is outstanding (TOKEN_REGISTRY.md).
-6. **Frontend supply chain.** Pin dependencies, review updates, serve with a strict CSP.
-7. **Rate limiting** is per-instance in memory.
+1. **Randomness.** `HashChainRandomness` is operator-provided. The operator can (a) withhold a reveal, forcing a refund when an outcome is unfavourable — a selective-abort bias; (b) knowing future seeds, insert its own pulls ahead of a pending request to steer which seed it receives. Elysium's single sequencer is also trusted for ordering. Paid pulls are live on this trust assumption, and it is disclosed on the site.
+2. **Unbounded loops** over a tier's rewards are capped at 64 per tier (gas bound).
+3. **Admin power.** The admin can change odds for *future* pulls, withdraw unreserved inventory and proceeds. The admin is currently a single key (the deployer); move it to a multisig with a timelock.
+4. **Token risk.** Rewards can lose value; token contracts may be upgradeable or have owner controls. Transfer behaviour was checked on a mainnet fork for all 15 tokens (TOKEN_REGISTRY.md), but a token owner could change it later.
+5. **Frontend supply chain.** Pin dependencies, review updates, serve with a strict CSP.
+6. **Rate limiting** is per-instance in memory.
 
 ## Automation key (reveal + restock)
 
@@ -54,6 +53,8 @@ The ops wallet runs `pnpm keeper` and holds `OPERATOR_ROLE` on `HashChainRandomn
 - The app never requests token approvals, never auto-sends transactions and never asks for seed phrases or private keys. Every paid pull needs an explicit review, an eligibility acknowledgement and a wallet confirmation; Lychee never pulls again on its own.
 
 ## Launch gate (all required before `setPaidPullsEnabled(true)`)
+
+The owner decided on 2026-11-28 to run paid pulls before this gate was complete; LAUNCH.md lists what is still outstanding.
 
 - [ ] Independent, verifiable randomness available on Elysium and integrated behind `IRandomnessProvider`
 - [ ] Independent smart-contract audit, findings resolved, report published

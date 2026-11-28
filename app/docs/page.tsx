@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ProsePage } from "@/components/lychee/prose-page";
 import { ACTIVE_NETWORK, ELYSIUM_PARENT_CONTRACTS, NETWORKS } from "@/config/network";
 import { EXTERNAL } from "@/config/site";
-import { LIVE, MACHINE_ADDRESS } from "@/config/machine";
+import { MACHINE_ADDRESS } from "@/config/machine";
 
 export const metadata: Metadata = { title: "Docs", description: "How Lychee works: machines, odds, randomness, contracts, network and wallets." };
 
@@ -30,19 +30,15 @@ export default function DocsPage() {
       <p>
         Lychee is a single capsule machine — the <strong>Genesis Machine</strong> — holding a pre-funded inventory of Elysium tokens across three rarity tiers. Each pull draws one capsule. The tier is chosen by published odds; the token is chosen uniformly among tokens in that tier that still have capsules.
       </p>
-      {LIVE ? (
-        <p className="callout">Paid pulls are <strong>live</strong> on Elysium mainnet. The free demo is still available from the machine&rsquo;s mode switch; demo results are never counted as real activity.</p>
-      ) : (
-        <p className="callout">Lychee currently runs in <strong>demo mode</strong>: pulls are free, nothing is transferred and demo results are never counted as real activity.</p>
-      )}
+      <p className="callout">Lychee is <strong>live</strong> on Elysium mainnet. Every pull is paid in HYPE, settled by the contract and recorded onchain.</p>
 
       <h2 id="pulling">Making a pull</h2>
       <ol>
-        <li>Open <Link href="/play">Play</Link>. A wallet is optional for the demo.</li>
+        <li>Open <Link href="/play">Play</Link> and connect an Elysium-compatible wallet. Lychee offers to add the network if needed.</li>
         <li>Review the entry price, odds and remaining inventory in the side panel.</li>
-        <li>Press <em>Pull a demo capsule</em> or turn the crank on the machine.</li>
-        <li>The result is decided and verified first; only then does the machine animate. You can skip the animation, and reduced-motion settings are respected.</li>
-        <li>Inspect the result, verify it on the <Link href="/fairness">fairness page</Link>, or return to the machine. Lychee never pulls again on its own.</li>
+        <li>Press <em>Pull</em> and confirm the payment in your wallet. Your browser adds its own random seed to the request.</li>
+        <li>The operator reveals the next seed and the contract settles your pull, usually within a few seconds. Only then does the machine animate. You can skip the animation, and reduced-motion settings are respected.</li>
+        <li>Claim the reward to your wallet, verify it on the <Link href="/fairness">fairness page</Link>, or return to the machine. If a pull isn&rsquo;t settled before the timeout, you can reclaim your payment in full.</li>
       </ol>
 
       <h2 id="odds">Odds & inventory</h2>
@@ -56,33 +52,33 @@ export default function DocsPage() {
           <tr><td>Common</td><td>7,000</td><td>70%</td></tr>
         </tbody>
       </table>
-      <p>These are demonstration parameters, not approved real-money odds. Two rules keep published odds honest:</p>
+      <p>These odds are set in the contract and snapshotted onto every pull when you pay. Two rules keep published odds honest:</p>
       <ul>
         <li><strong>No silent re-weighting.</strong> If any tier runs out, the machine closes instead of redistributing that tier&rsquo;s probability.</li>
-        <li><strong>Liability cover.</strong> Onchain, a pull is accepted only if every tier holds more capsules than there are unresolved pulls, so every pending pull can be settled even if all of them land in the smallest tier.</li>
+        <li><strong>Liability cover.</strong> A pull is accepted only if every tier holds more capsules than there are unresolved pulls, so every pending pull can be settled even if all of them land in the smallest tier.</li>
       </ul>
 
       <h2 id="randomness">Randomness</h2>
-      <p>The demo uses a commit-reveal beacon:</p>
-      <pre><code>{`commitment = sha256(serverSeed)                  // published first
-digest     = hmac_sha256(serverSeed, clientSeed + ":" + nonce)
-rarityRoll = uint32(digest[0..4]) mod 10000
-tokenRoll  = uint32(digest[4..8])
+      <p>Each pull combines a seed the operator committed in advance with a seed your browser picks:</p>
+      <pre><code>{`head       = keccak256(seed_0)                 // committed onchain before any pull
+check      = keccak256(seed_n) == seed_(n-1)   // each reveal is the previous value's preimage
+rand       = keccak256(abi.encode(seed_n, userSeed, pullId))
+rarityRoll = uint256(keccak256(abi.encode(rand, pullId, "rarity"))) mod 10000
 tier       = rarityRoll < 500 ? legendary : rarityRoll < 3000 ? rare : common
-token      = sortByAddress(available[tier])[tokenRoll mod n]`}</code></pre>
+token      = stocked[tier][keccak256(abi.encode(rand, pullId, "token")) mod n]`}</code></pre>
       <p>
-        Onchain, <code>LycheeMachine</code> requests randomness from a pluggable <code>IRandomnessProvider</code> and mixes it as <code>keccak256(rand, pullId, &quot;rarity&quot;)</code>. The reference <code>HashChainRandomness</code> provider reveals a pre-committed hash chain in strict request order, combined with the player&rsquo;s seed. It is suitable for local and testnet use only: the operator could withhold a reveal (the player is refunded after a timeout) and, knowing future seeds, could try to steer request ordering.
+        <code>HashChainRandomness</code> reveals seeds in strict request order and the contract rejects any seed that doesn&rsquo;t hash to the committed value, so the operator can&rsquo;t pick a seed after seeing your pull. It is still operator-provided: the operator could withhold a reveal (you are refunded after the timeout) and, knowing future seeds, could try to steer request ordering. The <Link href="/fairness#verify">verifier</Link> recomputes every step for any pull.
       </p>
       <p>
-        As of November 2026 Elysium documents no VRF, Pyth Entropy or Chainlink deployment, and <code>prevrandao</code> is not usable randomness on this Arbitrum Orbit chain. {LIVE ? "Paid pulls currently rely on the operator hash chain described above; it will be replaced by an independent source as soon as one exists on Elysium." : "Paid pulls remain disabled until an independent, verifiable source exists."}
+        As of November 2026 Elysium documents no VRF, Pyth Entropy or Chainlink deployment, and <code>prevrandao</code> is not usable randomness on this Arbitrum Orbit chain. Lychee relies on the operator hash chain described above and will move to an independent source as soon as one exists on Elysium.
       </p>
 
       <h2 id="contracts">Contracts</h2>
       <ul>
-        <li><code>LycheeMachine</code> — configuration, pre-funded inventory, escrowed payments, odds snapshots, settlement into claimable balances, refunds after timeout, pause, role-based access (admin, operator, pauser).</li>
-        <li><code>HashChainRandomness</code> — reference commit-reveal provider (testnet only).</li>
+        <li><code>LycheeMachine</code> — configuration, pre-funded inventory, escrowed payments, odds snapshots, settlement into claimable balances, refunds after timeout, pause, role-based access (admin, operator, pauser, restocker).</li>
+        <li><code>HashChainRandomness</code> — operator hash-chain commit-reveal provider.</li>
       </ul>
-      <p>Key properties enforced and tested (31 Foundry tests, including a fuzzed accounting invariant):</p>
+      <p>Key properties enforced and tested (35 Foundry tests, including a fuzzed accounting invariant):</p>
       <ul>
         <li>Rewards are paid only from pre-funded inventory, never from other players&rsquo; payments.</li>
         <li>Payments stay in escrow until settlement; proceeds can never be withdrawn from escrow.</li>
@@ -92,7 +88,7 @@ token      = sortByAddress(available[tier])[tokenRoll mod n]`}</code></pre>
       </ul>
       <p>
         The contracts are <strong>not independently audited</strong>
-        {MACHINE_ADDRESS ? <> and are deployed at <code>{MACHINE_ADDRESS}</code>.</> : <> and <strong>not deployed</strong>.</>}
+        {MACHINE_ADDRESS ? <> and are deployed at <code>{MACHINE_ADDRESS}</code>.</> : <>.</>}
       </p>
 
       <h2 id="network">Network</h2>
@@ -124,8 +120,8 @@ token      = sortByAddress(available[tier])[tokenRoll mod n]`}</code></pre>
         <li>Identified by contract address on Elysium — never by ticker alone (tickers can be copied).</li>
         <li><code>symbol()</code> and <code>decimals()</code> read onchain and matched to market data.</li>
         <li>Active, liquid market with transparent pricing.</li>
-        <li>Transfer behaviour tested: no fees, rebasing or blocklists that would break settlement. <em>Pending for the current list.</em></li>
-        <li>Actually deposited in the machine contract before any paid pull can draw it.</li>
+        <li>Transfer behaviour checked on a mainnet fork: no fees, rebasing or blocklists that would break settlement.</li>
+        <li>Actually deposited in the machine contract before any pull can draw it.</li>
       </ol>
       <p>See <Link href="/pool">the reward pool</Link> for the discovered → approved → funded breakdown.</p>
 
@@ -140,29 +136,14 @@ token      = sortByAddress(available[tier])[tokenRoll mod n]`}</code></pre>
       </p>
 
       <h2 id="status">Launch status</h2>
-      {LIVE ? (
-        <>
-          <p>Paid pulls are live. These items are still outstanding and are disclosed rather than hidden:</p>
-          <ul>
-            <li>An independent, verifiable randomness source on Elysium (today: operator hash chain).</li>
-            <li>An independent smart-contract audit.</li>
-            <li>A multisig with timelock for admin control (today: a single admin key).</li>
-            <li>Spending limits, cool-off periods and self-exclusion.</li>
-          </ul>
-        </>
-      ) : (
-        <>
-          <p>Paid pulls require every item below. None is complete today:</p>
-          <ul>
-            <li>An independent, verifiable randomness source on Elysium.</li>
-            <li>An independent smart-contract audit.</li>
-            <li>Transfer-behaviour testing for every approved token.</li>
-            <li>A funded inventory held by the contract, with a treasury policy.</li>
-            <li>Jurisdiction-specific legal review, eligibility and age controls, and responsible-play measures.</li>
-            <li>Explicit authorisation to deploy and enable paid pulls.</li>
-          </ul>
-        </>
-      )}
+      <p>Lychee is live. These items are still outstanding and are disclosed rather than hidden:</p>
+      <ul>
+        <li>An independent, verifiable randomness source on Elysium (today: operator hash chain).</li>
+        <li>An independent smart-contract audit.</li>
+        <li>A multisig with timelock for admin control (today: a single admin key).</li>
+        <li>Spending limits, cool-off periods and self-exclusion.</li>
+        <li>Jurisdiction-specific legal review, eligibility and age controls.</li>
+      </ul>
     </ProsePage>
   );
 }

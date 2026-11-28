@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ProsePage } from "@/components/lychee/prose-page";
 import { LycheeSeed } from "@/components/lychee/botanical";
-import { LIVE } from "@/config/machine";
 
 export const metadata: Metadata = { title: "About", description: "Why Lychee exists, and what it deliberately is not." };
 
@@ -24,7 +23,7 @@ export default function AboutPage() {
         <li>An onchain gacha machine for discovering the tokens of Elysium.</li>
         <li>A curated pool: every reward is identified by contract address, not by ticker.</li>
         <li>Published odds, to the basis point, snapshotted for every pull.</li>
-        <li>A free demo that works today, with every result verifiable in your browser.</li>
+        <li>Live on Elysium mainnet: every pull is paid, settled and claimable onchain, and every result can be recomputed in your browser.</li>
       </ul>
 
       <h2>What Lychee is not</h2>
@@ -37,15 +36,7 @@ export default function AboutPage() {
 
       <h2>Where it stands</h2>
       <p>
-        {LIVE ? (
-          <>
-            Paid pulls are live on Elysium mainnet. The contracts are tested but <strong>not independently audited</strong>, and randomness comes from an operator-committed hash chain rather than an independent oracle — Elysium does not yet offer one. The free demo remains available. The <Link href="/fairness">fairness page</Link> lists exactly what you can verify and what you have to trust.
-          </>
-        ) : (
-          <>
-            Today Lychee runs in demo mode. The contracts are written and tested, but they are not audited and not deployed, and paid pulls are switched off. Elysium does not yet document an independent randomness source, and we would rather wait than ask you to trust a mechanism we cannot prove. The <Link href="/fairness">fairness page</Link> lists every outstanding requirement.
-          </>
-        )}
+        Lychee is live on Elysium mainnet. The contracts are tested but <strong>not independently audited</strong>, and randomness comes from an operator-committed hash chain rather than an independent oracle — Elysium does not yet offer one. The <Link href="/fairness">fairness page</Link> lists exactly what you can verify and what you have to trust.
       </p>
 
       <h2>The name</h2>
