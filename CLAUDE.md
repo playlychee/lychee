@@ -8,7 +8,7 @@ Lychee is an onchain gacha machine for discovering Elysium tokens. Read README.m
 
 - **Never fabricate data.** No fake prices, activity, stats, testimonials or partnerships. Failures render "unavailable"; pre-deployment state renders "pre-launch".
 - **No demo or simulated pulls.** Every pull shown is a real onchain pull.
-- **Paid pulls stay disabled** until SECURITY.md's launch gate is complete. Never flip `NEXT_PUBLIC_PAID_PULLS_ENABLED`, call `setPaidPullsEnabled(true)`, deploy to chain 99901, or fund a treasury without explicit written authorisation from the owner.
+- **Paid pulls are live on mainnet** (chain 99901), enabled by the owner on 2026-11-28 before SECURITY.md's launch gate was complete; LAUNCH.md tracks what is outstanding. Never send a mainnet transaction (toggle paid pulls, pause, change price/odds/config, list or withdraw inventory, move proceeds or treasury funds, deploy contracts), swap tokens, or start the keeper without explicit written authorisation from the owner. The owner signs every transaction with their own keystore password.
 - **Never invent** RPC URLs, contract addresses, explorer paths or bridge addresses. Add new ones to NETWORK.md with a source.
 - Animation never decides outcomes. Outcome first, record, then animate.
 - Don't call the system "provably fair" or "audited".
