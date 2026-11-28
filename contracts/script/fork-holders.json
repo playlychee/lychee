@@ -1,0 +1,60 @@
+{
+  "holders": [
+    {
+      "holder": "0x85ef5add0140bb2c8dd752655d7d2694bff6d235",
+      "token": "0x063f7cc5339f92a5fd7baf3d22233044fda1f327"
+    },
+    {
+      "holder": "0x3894c5f67e679a55af87ed49319ba8365e679abd",
+      "token": "0xd12609ddb1cd18280c7c14fb2cb5091cfea37f2d"
+    },
+    {
+      "holder": "0x11be90061fe0cf45f075ca51ae0c3bcb69c28b1d",
+      "token": "0x547a2a9c5af6e4372ead794e80eaf3f42dbbaaac"
+    },
+    {
+      "holder": "0x8ea3b8e19221a145e180b704dbd827bf0deca4b0",
+      "token": "0x32193afd14c53f12c45a4c04eca9f7ba98e3ec71"
+    },
+    {
+      "holder": "0x4dbe9a947a275dd43d4d1301e3a53df510c3d699",
+      "token": "0xe9c952cd198ff412113a465d34ff2c233f6f4ca1"
+    },
+    {
+      "holder": "0x3b12dc60d35d969763cfd3640e4d35400188d95c",
+      "token": "0xd662d66ec991a3eae4ecbda34327264c53d4cf38"
+    },
+    {
+      "holder": "0x92010ce8d80f10b3111602fb9901ddd3dfa3fd56",
+      "token": "0xc6333959d096f151dee397ac56c9259a1127b870"
+    },
+    {
+      "holder": "0x23a83d231dcb75af858e32510c65d011b0aff2bd",
+      "token": "0xc6673922b09570711675873f9dbd3b389117163b"
+    },
+    {
+      "holder": "0x4d356f15a97a2bc6978780f7a105d7806b413be6",
+      "token": "0x892723bf41f2e1af70adb1ff19036810888473a3"
+    },
+    {
+      "holder": "0xdb73b8e67e603f057ac2636fb6f4d5ecff9ae1bd",
+      "token": "0xe2b8bcb648a842127efe2a5a773b2628c11f0a2b"
+    },
+    {
+      "holder": "0xe626f643725bd64d6c992000ecfe2502256cc96d",
+      "token": "0x74f811f35134d73221e5491135e4c8f963316953"
+    },
+    {
+      "holder": "0xd0961960fdc1a63b1612d50a41beb6f2a2a7e5de",
+      "token": "0x0d442948a8748f0296af853c85ec054d875c010f"
+    },
+    {
+      "holder": "0xed0fefa7ea69b127b636cf8820a0a8b1237e0a8b",
+      "token": "0x7e7384e8c7e622e0bbf5813c399ffa4adb22dc44"
+    },
+    {
+      "holder": "0x6cedd7df6559dc4d112850699031f45b40cf946d",
+      "token": "0xfcd09d66de0092c2f9112458a55737bf4e5a98fd"
+    }
+  ]
+}

@@ -25,6 +25,7 @@ const PUBLIC = {
   PAID_PULLS_ENABLED: process.env.NEXT_PUBLIC_PAID_PULLS_ENABLED,
   MACHINE_ADDRESS: process.env.NEXT_PUBLIC_MACHINE_ADDRESS,
   PULL_PRICE_HYPE: process.env.NEXT_PUBLIC_PULL_PRICE_HYPE,
+  RANDOMNESS_ADDRESS: process.env.NEXT_PUBLIC_RANDOMNESS_ADDRESS,
 };
 
 export const APP_MODE: AppMode = (["demo", "testnet", "live"].includes(PUBLIC.APP_MODE ?? "") ? PUBLIC.APP_MODE : "demo") as AppMode;
@@ -42,6 +43,15 @@ export const PAID_PULLS_ENABLED =
   APP_MODE !== "demo";
 
 export const MACHINE_ADDRESS = (/^0x[0-9a-fA-F]{40}$/.test(PUBLIC.MACHINE_ADDRESS ?? "") ? PUBLIC.MACHINE_ADDRESS : null) as `0x${string}` | null;
+
+export const RANDOMNESS_ADDRESS = (/^0x[0-9a-fA-F]{40}$/.test(PUBLIC.RANDOMNESS_ADDRESS ?? "") ? PUBLIC.RANDOMNESS_ADDRESS : null) as `0x${string}` | null;
+
+/**
+ * True when this deployment offers real-money pulls. All product copy that describes
+ * the launch state keys off this flag (and the live contract state) so the site never
+ * claims to be a demo while money moves — or vice versa.
+ */
+export const LIVE = PAID_PULLS_ENABLED;
 
 export const GENESIS = {
   id: "genesis",

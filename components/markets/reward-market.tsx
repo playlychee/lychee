@@ -1,14 +1,12 @@
 "use client";
 
 import { ArrowDown, ArrowUp, ArrowUpRight, Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { RARITY_META, type Rarity } from "@/config/machine";
 import { EXTERNAL } from "@/config/site";
 import { REGISTRY } from "@/config/tokens";
 import { useMarketMap } from "@/hooks/use-market";
-import { useDemoState } from "@/hooks/use-demo-machine";
-import { tokenProbabilityBps } from "@/lib/machine/engine";
-import { freshDemoInventory } from "@/lib/machine/engine";
+import { useInventoryView } from "@/hooks/use-inventory";
 import { filterTokens, type Filter } from "@/lib/machine/filters";
 import { cn, formatInt, formatPct, formatUsd, shortAddress, trendOf } from "@/lib/utils";
 import { Capsule } from "@/components/machine/capsule";
@@ -30,13 +28,15 @@ const RANK: Record<Rarity, number> = { legendary: 0, rare: 1, common: 2 };
 
 export function RewardMarket({ limit, withSparklines = true }: { limit?: number; withSparklines?: boolean }) {
   const market = useMarketMap();
-  const demo = useDemoState();
-  const inv = demo?.inventory ?? freshDemoInventory();
+  const view = useInventoryView();
+  const live = view.source === "onchain";
+  const inv = Object.fromEntries(REGISTRY.map((t) => [t.address.toLowerCase(), view.get(t.address).capsules]));
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "rank", dir: 1 });
 
-  const rows = useMemo(() => {
+  // 14 rows: cheap enough to derive every render, and always in sync with live inventory.
+  const rows = (() => {
     const mcapRank = [...REGISTRY]
       .sort((a, b) => (market.map.get(b.address)?.marketCapUsd ?? 0) - (market.map.get(a.address)?.marketCapUsd ?? 0))
       .map((t) => t.address);
@@ -45,7 +45,9 @@ export function RewardMarket({ limit, withSparklines = true }: { limit?: number;
       m: market.map.get(t.address.toLowerCase()),
       rank: mcapRank.indexOf(t.address) + 1,
       left: inv[t.address.toLowerCase()] ?? 0,
-      odds: tokenProbabilityBps(t, inv),
+      odds: view.get(t.address).oddsBps,
+      qty: view.get(t.address).perCapsule || t.demoQuantity,
+      listed: view.get(t.address).listed,
     }));
     const val = (r: (typeof list)[number]): number => {
       switch (sort.key) {
@@ -58,7 +60,7 @@ export function RewardMarket({ limit, withSparklines = true }: { limit?: number;
       }
     };
     return list.sort((a, b) => (val(a) - val(b)) * sort.dir);
-  }, [filter, query, inv, market.map, sort]);
+  })();
 
   const shown = limit ? rows.slice(0, limit) : rows;
 
@@ -120,7 +122,7 @@ export function RewardMarket({ limit, withSparklines = true }: { limit?: number;
             </tr>
           </thead>
           <tbody>
-            {shown.map(({ t, m, rank, left, odds }) => {
+            {shown.map(({ t, m, rank, left, odds, qty, listed }) => {
               const tr = trendOf(m?.change24hPct);
               return (
                 <tr key={t.address} id={t.symbol.toLowerCase()} className="h-16 scroll-mt-28 border-b border-line/60 transition-colors hover:bg-bg-1">
@@ -152,13 +154,13 @@ export function RewardMarket({ limit, withSparklines = true }: { limit?: number;
                     </td>
                   )}
                   <td className="num px-3 text-right">
-                    {formatInt(t.demoQuantity)}
-                    <div className="t-caption">{m?.priceUsd != null ? `≈ ${formatUsd(m.priceUsd * t.demoQuantity)}` : "—"}</div>
+                    {formatInt(qty)}
+                    <div className="t-caption">{m?.priceUsd != null ? `≈ ${formatUsd(m.priceUsd * qty)}` : "—"}</div>
                   </td>
                   <td className="num px-3 text-right">{(odds / 100).toFixed(2)}%</td>
                   <td className="px-3 text-right">
-                    <div className="num">{left > 0 ? `${formatInt(left)} demo` : <span className="text-crimson">Unavailable</span>}</div>
-                    <div className="t-caption">0 funded onchain</div>
+                    <div className="num">{left > 0 ? `${formatInt(left)}${live ? "" : " demo"}` : <span className="text-crimson">{live && !listed ? "Not funded" : "Unavailable"}</span>}</div>
+                    <div className="t-caption">{live ? "capsules onchain" : "0 funded onchain"}</div>
                   </td>
                   <td className="px-3 text-right">
                     <a href={EXTERNAL.montraToken(t.address)} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm" aria-label={`${t.symbol} market on Montra`}>
@@ -174,7 +176,7 @@ export function RewardMarket({ limit, withSparklines = true }: { limit?: number;
 
       {/* mobile list */}
       <ul className="mt-4 flex flex-col md:hidden">
-        {shown.map(({ t, m, left, odds }) => {
+        {shown.map(({ t, m, left, odds, qty }) => {
           const tr = trendOf(m?.change24hPct);
           return (
             <li key={t.address} id={`m-${t.symbol.toLowerCase()}`} className="flex items-center gap-3 border-b border-line py-3">
@@ -186,7 +188,7 @@ export function RewardMarket({ limit, withSparklines = true }: { limit?: number;
                   <span className="t-caption" style={{ color: t.rarity === "common" ? undefined : RARITY_META[t.rarity].tone }}>{RARITY_META[t.rarity].label}</span>
                 </div>
                 <div className="t-caption num">
-                  {formatInt(t.demoQuantity)} / capsule · {(odds / 100).toFixed(2)}% · {left > 0 ? `${left} left` : "unavailable"}
+                  {formatInt(qty)} / capsule · {(odds / 100).toFixed(2)}% · {left > 0 ? `${left} left` : "unavailable"}
                 </div>
               </div>
               <div className="text-right">
@@ -204,7 +206,9 @@ export function RewardMarket({ limit, withSparklines = true }: { limit?: number;
 
       <p className="t-caption mt-4">
         Prices and 24h change from the Montra Markets public API, refreshed every 30s. &ldquo;Per capsule&rdquo; values are estimates at current prices, not guarantees.
-        Inventory shows the demo allocation in this browser; onchain-funded inventory is 0 until a Lychee machine contract is deployed and funded.
+        {live
+          ? "Inventory, amounts and chances are read live from the Lychee machine contract."
+          : "Inventory shows the demo allocation in this browser; onchain-funded inventory is 0 until a Lychee machine contract is deployed and funded."}
       </p>
     </div>
   );

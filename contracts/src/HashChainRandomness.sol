@@ -21,6 +21,11 @@ import {IRandomnessConsumer, IRandomnessProvider} from "./interfaces/IRandomness
 ///   randomness = keccak256(abi.encode(seed, userSeed, pullId))
 contract HashChainRandomness is IRandomnessProvider, AccessControl {
     bytes32 public constant OPERATOR_ROLE = keccak256("OPERATOR_ROLE");
+    /// @notice Gas forwarded to the machine's callback. Covers the worst case of 64 rewards
+    ///         per tier with headroom. A reveal sent with less available gas reverts instead of
+    ///         letting the callback run out of gas inside try/catch (EIP-150 63/64 rule) —
+    ///         which would otherwise burn the seed and leave the pull to time out.
+    uint256 public constant CALLBACK_GAS = 1_000_000;
 
     struct Request {
         uint256 pullId;
@@ -44,6 +49,7 @@ contract HashChainRandomness is IRandomnessProvider, AccessControl {
     error WrongSeed();
     error NothingToReveal();
     error PendingRequests();
+    error InsufficientGas();
 
     constructor(address admin, bytes32 head_) {
         _grantRole(DEFAULT_ADMIN_ROLE, admin);
@@ -75,7 +81,8 @@ contract HashChainRandomness is IRandomnessProvider, AccessControl {
         Request memory r = requests[idx];
         bytes32 rand = keccak256(abi.encode(seed, r.userSeed, r.pullId));
         bool delivered;
-        try machine.fulfillRandomness(r.pullId, rand) {
+        if (gasleft() < (CALLBACK_GAS * 64) / 63 + 10_000) revert InsufficientGas();
+        try machine.fulfillRandomness{gas: CALLBACK_GAS}(r.pullId, rand) {
             delivered = true;
         } catch {
             delivered = false;

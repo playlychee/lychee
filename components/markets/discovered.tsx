@@ -4,16 +4,21 @@ import { ArrowUpRight } from "lucide-react";
 import { EXTERNAL } from "@/config/site";
 import { REGISTRY, REGISTRY_BY_ADDRESS } from "@/config/tokens";
 import { useMarket } from "@/hooks/use-market";
+import { useInventoryView } from "@/hooks/use-inventory";
 import { cn, formatCompact, formatInt, formatPct, formatUsd, trendOf } from "@/lib/utils";
 import { TokenAvatar } from "./token-avatar";
 
 export function PoolSets() {
   const q = useMarket();
+  const view = useInventoryView();
+  const live = view.source === "onchain";
   const total = q.data?.status === "ok" ? q.data.data.discoveredTotal : null;
   const sets = [
     { k: "Discovered", v: total != null ? formatInt(total) : "…", d: "Tokens launched on Elysium via Montra, per its public API. Discovery is not approval." },
     { k: "Approved", v: String(REGISTRY.length), d: "Verified by contract address, symbol and decimals onchain. Eligible for the demo machine." },
-    { k: "Funded", v: "0", d: "Deposited in a deployed Lychee contract. None yet — paid pulls are disabled." },
+    live
+      ? { k: "Funded", v: view.loading ? "…" : String(view.fundedCount), d: "Deposited in the deployed Lychee machine and drawable right now. Read live from the contract." }
+      : { k: "Funded", v: "0", d: "Deposited in a deployed Lychee contract. None yet — paid pulls are disabled." },
   ];
   return (
     <div className="grid gap-px overflow-hidden border border-line bg-line sm:grid-cols-3" style={{ borderRadius: 2 }}>

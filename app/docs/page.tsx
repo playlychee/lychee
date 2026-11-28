@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ProsePage } from "@/components/lychee/prose-page";
 import { ACTIVE_NETWORK, ELYSIUM_PARENT_CONTRACTS, NETWORKS } from "@/config/network";
 import { EXTERNAL } from "@/config/site";
+import { LIVE, MACHINE_ADDRESS } from "@/config/machine";
 
 export const metadata: Metadata = { title: "Docs", description: "How Lychee works: machines, odds, randomness, contracts, network and wallets." };
 
@@ -29,7 +30,11 @@ export default function DocsPage() {
       <p>
         Lychee is a single capsule machine — the <strong>Genesis Machine</strong> — holding a pre-funded inventory of Elysium tokens across three rarity tiers. Each pull draws one capsule. The tier is chosen by published odds; the token is chosen uniformly among tokens in that tier that still have capsules.
       </p>
-      <p className="callout">Lychee currently runs in <strong>demo mode</strong>: pulls are free, nothing is transferred and demo results are never counted as real activity.</p>
+      {LIVE ? (
+        <p className="callout">Paid pulls are <strong>live</strong> on Elysium mainnet. The free demo is still available from the machine&rsquo;s mode switch; demo results are never counted as real activity.</p>
+      ) : (
+        <p className="callout">Lychee currently runs in <strong>demo mode</strong>: pulls are free, nothing is transferred and demo results are never counted as real activity.</p>
+      )}
 
       <h2 id="pulling">Making a pull</h2>
       <ol>
@@ -69,7 +74,7 @@ token      = sortByAddress(available[tier])[tokenRoll mod n]`}</code></pre>
         Onchain, <code>LycheeMachine</code> requests randomness from a pluggable <code>IRandomnessProvider</code> and mixes it as <code>keccak256(rand, pullId, &quot;rarity&quot;)</code>. The reference <code>HashChainRandomness</code> provider reveals a pre-committed hash chain in strict request order, combined with the player&rsquo;s seed. It is suitable for local and testnet use only: the operator could withhold a reveal (the player is refunded after a timeout) and, knowing future seeds, could try to steer request ordering.
       </p>
       <p>
-        As of November 2026 Elysium documents no VRF, Pyth Entropy or Chainlink deployment, and <code>prevrandao</code> is not usable randomness on this Arbitrum Orbit chain. Paid pulls remain disabled until an independent, verifiable source exists.
+        As of November 2026 Elysium documents no VRF, Pyth Entropy or Chainlink deployment, and <code>prevrandao</code> is not usable randomness on this Arbitrum Orbit chain. {LIVE ? "Paid pulls currently rely on the operator hash chain described above; it will be replaced by an independent source as soon as one exists on Elysium." : "Paid pulls remain disabled until an independent, verifiable source exists."}
       </p>
 
       <h2 id="contracts">Contracts</h2>
@@ -85,7 +90,10 @@ token      = sortByAddress(available[tier])[tokenRoll mod n]`}</code></pre>
         <li>Fee-on-transfer tokens are rejected at funding; claims are re-entrancy guarded.</li>
         <li>Pausing stops new pulls but never blocks claims or refunds.</li>
       </ul>
-      <p>The contracts are <strong>not audited</strong> and <strong>not deployed</strong>.</p>
+      <p>
+        The contracts are <strong>not independently audited</strong>
+        {MACHINE_ADDRESS ? <> and are deployed at <code>{MACHINE_ADDRESS}</code>.</> : <> and <strong>not deployed</strong>.</>}
+      </p>
 
       <h2 id="network">Network</h2>
       <table>
@@ -132,15 +140,29 @@ token      = sortByAddress(available[tier])[tokenRoll mod n]`}</code></pre>
       </p>
 
       <h2 id="status">Launch status</h2>
-      <p>Paid pulls require every item below. None is complete today:</p>
-      <ul>
-        <li>An independent, verifiable randomness source on Elysium.</li>
-        <li>An independent smart-contract audit.</li>
-        <li>Transfer-behaviour testing for every approved token.</li>
-        <li>A funded inventory held by the contract, with a treasury policy.</li>
-        <li>Jurisdiction-specific legal review, eligibility and age controls, and responsible-play measures.</li>
-        <li>Explicit authorisation to deploy and enable paid pulls.</li>
-      </ul>
+      {LIVE ? (
+        <>
+          <p>Paid pulls are live. These items are still outstanding and are disclosed rather than hidden:</p>
+          <ul>
+            <li>An independent, verifiable randomness source on Elysium (today: operator hash chain).</li>
+            <li>An independent smart-contract audit.</li>
+            <li>A multisig with timelock for admin control (today: a single admin key).</li>
+            <li>Spending limits, cool-off periods and self-exclusion.</li>
+          </ul>
+        </>
+      ) : (
+        <>
+          <p>Paid pulls require every item below. None is complete today:</p>
+          <ul>
+            <li>An independent, verifiable randomness source on Elysium.</li>
+            <li>An independent smart-contract audit.</li>
+            <li>Transfer-behaviour testing for every approved token.</li>
+            <li>A funded inventory held by the contract, with a treasury policy.</li>
+            <li>Jurisdiction-specific legal review, eligibility and age controls, and responsible-play measures.</li>
+            <li>Explicit authorisation to deploy and enable paid pulls.</li>
+          </ul>
+        </>
+      )}
     </ProsePage>
   );
 }

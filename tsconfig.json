@@ -43,6 +43,7 @@
     "node_modules",
     "contracts/lib",
     "contracts/out",
-    ".next"
+    ".next",
+    ".next-e2e"
   ]
 }

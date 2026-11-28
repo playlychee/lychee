@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ProsePage } from "@/components/lychee/prose-page";
 import { LycheeSeed } from "@/components/lychee/botanical";
+import { LIVE } from "@/config/machine";
 
 export const metadata: Metadata = { title: "About", description: "Why Lychee exists, and what it deliberately is not." };
 
@@ -36,7 +37,15 @@ export default function AboutPage() {
 
       <h2>Where it stands</h2>
       <p>
-        Today Lychee runs in demo mode. The contracts are written and tested, but they are not audited and not deployed, and paid pulls are switched off. Elysium does not yet document an independent randomness source, and we would rather wait than ask you to trust a mechanism we cannot prove. The <Link href="/fairness">fairness page</Link> lists every outstanding requirement.
+        {LIVE ? (
+          <>
+            Paid pulls are live on Elysium mainnet. The contracts are tested but <strong>not independently audited</strong>, and randomness comes from an operator-committed hash chain rather than an independent oracle — Elysium does not yet offer one. The free demo remains available. The <Link href="/fairness">fairness page</Link> lists exactly what you can verify and what you have to trust.
+          </>
+        ) : (
+          <>
+            Today Lychee runs in demo mode. The contracts are written and tested, but they are not audited and not deployed, and paid pulls are switched off. Elysium does not yet document an independent randomness source, and we would rather wait than ask you to trust a mechanism we cannot prove. The <Link href="/fairness">fairness page</Link> lists every outstanding requirement.
+          </>
+        )}
       </p>
 
       <h2>The name</h2>

@@ -145,7 +145,9 @@ async function main() {
       if (bal < minBalance) log("warn", "revealer balance low", { balance: formatEther(bal) });
 
       const { request } = await pub.simulateContract({ account, address, abi, functionName: "reveal", args: [seed] });
-      const hash = await wallet.writeContract(request);
+      // 30% margin over the estimate; the contract itself refuses to starve the callback.
+      const est = await pub.estimateContractGas({ account, address, abi, functionName: "reveal", args: [seed] });
+      const hash = await wallet.writeContract({ ...request, gas: (est * 13n) / 10n });
       const receipt = await pub.waitForTransactionReceipt({ hash, timeout: 120_000 });
       if (receipt.status !== "success") throw new Error(`reveal reverted: ${hash}`);
       // delivered=false means the machine rejected the callback (e.g. the pull was already refunded).

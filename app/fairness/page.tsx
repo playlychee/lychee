@@ -7,7 +7,7 @@ import { Section, SectionHeader } from "@/components/lychee/section";
 import { OddsBar } from "@/components/machine/odds-bar";
 import { RarityBreakdownLive } from "@/components/fairness/observed";
 import { ELYSIUM_CANONICAL, ACTIVE_NETWORK, explorerAddress } from "@/config/network";
-import { GENESIS, MACHINE_ADDRESS, RARITY_META, RARITIES } from "@/config/machine";
+import { GENESIS, LIVE, MACHINE_ADDRESS, RANDOMNESS_ADDRESS, RARITY_META, RARITIES } from "@/config/machine";
 import { REGISTRY } from "@/config/tokens";
 
 export const metadata: Metadata = {
@@ -17,11 +17,15 @@ export const metadata: Metadata = {
 
 const STATUS = [
   { k: "Randomness · demo", v: "Commit-reveal beacon", d: "Server seed committed before each pull, mixed with your client seed. Operator-provided." },
-  { k: "Randomness · paid", v: "None — disabled", d: "Elysium documents no VRF. Paid pulls stay off until an independent source is available." },
+  LIVE
+    ? { k: "Randomness · paid", v: "Operator commit-reveal", d: "A hash chain committed by the operator before any pull, revealed in strict order and mixed with your seed. Not independently verifiable: the operator could withhold a reveal (you can then reclaim your payment after the timeout)." }
+    : { k: "Randomness · paid", v: "None — disabled", d: "Elysium documents no VRF. Paid pulls stay off until an independent source is available." },
   { k: "Audit", v: "Not audited", d: "No independent audit has been performed. The contracts are reference code." },
   { k: "Contracts", v: MACHINE_ADDRESS ? "Deployed" : "Not deployed", d: MACHINE_ADDRESS ? MACHINE_ADDRESS : "31 Foundry tests pass locally, including fuzzed accounting invariants." },
   { k: "Configuration", v: `v${GENESIS.configVersion}`, d: "Odds 500 / 2,500 / 7,000 bps. Snapshotted per pull onchain." },
-  { k: "Mode", v: "Demo", d: "Nothing is paid, nothing is transferred, nothing is counted as real activity." },
+  LIVE
+    ? { k: "Mode", v: "Live · paid pulls", d: "Paid pulls settle onchain on Elysium. The free demo is separate and never counted as real activity." }
+    : { k: "Mode", v: "Demo", d: "Nothing is paid, nothing is transferred, nothing is counted as real activity." },
 ];
 
 const FLOW = [
@@ -49,6 +53,7 @@ const TRUSTED = [
 
 const LIMITS = [
   "Not provably fair. We will not use that phrase until randomness is independently verifiable on Elysium.",
+  ...(LIVE ? ["Paid pulls use operator-provided randomness and contracts that have not been independently audited. Only pay what you are comfortable losing."] : []),
   "No VRF, Pyth Entropy or Chainlink deployment is documented on Elysium as of November 2026.",
   "Transfer behaviour (fees, blocklists, rebasing) of reward tokens has not been tested; the contract rejects fee-on-transfer tokens at funding time.",
   "uint32 mod 10,000 has a modulo bias below 0.0003% — disclosed, not eliminated.",
@@ -163,7 +168,7 @@ export default function FairnessPage() {
             <div className="panel-title">Lychee</div>
             <dl className="mt-4 flex flex-col gap-3 text-[13.5px]">
               <div className="flex justify-between gap-4"><dt className="text-fg-1">LycheeMachine</dt><dd className="num min-w-0 break-all text-right">{MACHINE_ADDRESS ?? "Not deployed"}</dd></div>
-              <div className="flex justify-between gap-4"><dt className="text-fg-1">Randomness provider</dt><dd className="num">{MACHINE_ADDRESS ? "see contract" : "Not deployed"}</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-fg-1">Randomness provider</dt><dd className="num min-w-0 break-all text-right">{RANDOMNESS_ADDRESS ?? (MACHINE_ADDRESS ? "see contract" : "Not deployed")}</dd></div>
               <div className="flex justify-between gap-4"><dt className="text-fg-1">Source</dt><dd>contracts/src in the repository</dd></div>
             </dl>
             <div className="panel-title mt-8">Elysium canonical</div>

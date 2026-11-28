@@ -10,6 +10,7 @@ import { RarityDistribution } from "@/components/machine/rarity-distribution";
 import { ActivityTable, LivePanel } from "@/components/markets/activity-feed";
 import { RewardMarket } from "@/components/markets/reward-market";
 import { TokenCollection } from "@/components/markets/token-collection";
+import { LIVE } from "@/config/machine";
 
 const STEPS = [
   { n: "01", title: "Connect", body: "Connect an Elysium-compatible wallet. The demo machine works without one." },
@@ -19,7 +20,9 @@ const STEPS = [
 
 const FAIRNESS = [
   { q: "How outcomes are determined", a: "A committed server seed, your client seed and a nonce are hashed together. The first bytes choose the rarity band; the next choose a token within it." },
-  { q: "Where randomness originates", a: "Today: a commit-reveal beacon for demo pulls. Elysium has no documented VRF, so paid pulls stay off until an independent source exists." },
+  LIVE
+    ? { q: "Where randomness originates", a: "Paid pulls: an operator hash chain, committed before any pull and revealed in order, mixed with your seed. Elysium has no independent VRF yet; we'll switch when one exists." }
+    : { q: "Where randomness originates", a: "Today: a commit-reveal beacon for demo pulls. Elysium has no documented VRF, so paid pulls stay off until an independent source exists." },
   { q: "How probabilities are published", a: "Bands are fixed in basis points, shown before every pull and snapshotted per pull onchain so later changes can never touch a pending result." },
   { q: "How rewards are funded", a: "Only from pre-funded inventory held by the contract. Payments never fund earlier rewards; the machine closes if any tier runs dry." },
   { q: "How you can verify a result", a: "Every demo pull stores its seeds. The verifier recomputes the commitment, the digest and the outcome in your browser." },
@@ -40,7 +43,7 @@ export default function Home() {
           index="01"
           eyebrow="The collection"
           title={<>Inside the <em>machine.</em></>}
-          lead="Fourteen tokens from across Elysium, each verified by contract address. Prices are live; allocations are the Genesis demo's."
+          lead={LIVE ? "Tokens from across Elysium, each verified by contract address. Prices and inventory are live." : "Fourteen tokens from across Elysium, each verified by contract address. Prices are live; allocations are the Genesis demo's."}
           aside={
             <Link href="/pool" className="link inline-flex items-center gap-1.5 text-[13.5px]">
               Full reward pool <ArrowRight size={13} aria-hidden />

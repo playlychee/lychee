@@ -2,15 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SectionHeader } from "@/components/lychee/section";
+import { GENESIS, LIVE } from "@/config/machine";
 
 export const metadata: Metadata = { title: "FAQ", description: "Questions worth asking before you pull." };
 
 const FAQ: { q: string; a: ReactNode }[] = [
   { q: "What is Lychee?", a: "An onchain capsule machine for discovering tokens on Elysium. Each pull opens one capsule containing a quantity of one token from the machine's reward pool." },
-  { q: "Does it cost anything right now?", a: "No. Lychee is in demo mode: pulls are free, nothing is deposited and nothing is transferred. Paid pulls are switched off." },
+  LIVE
+    ? { q: "Does it cost anything?", a: `A paid pull costs ${GENESIS.priceHype} HYPE plus network gas, and you confirm every one in your wallet. The free demo costs nothing and transfers nothing.` }
+    : { q: "Does it cost anything right now?", a: "No. Lychee is in demo mode: pulls are free, nothing is deposited and nothing is transferred. Paid pulls are switched off." },
   { q: "Can I win real tokens in the demo?", a: "No. Demo results show what a real pull would have produced at current prices, but they carry no value and cannot be claimed." },
-  { q: "When will paid pulls open?", a: <>Only after an independent randomness source exists on Elysium, the contracts are independently audited, inventory is funded and legal review is complete. There is no date, and we won&rsquo;t invent one. The full list is in the <Link href="/docs#status" className="link">docs</Link>.</> },
-  { q: "What would a paid pull cost?", a: "The current configuration is 0.03 HYPE, roughly two dollars at today's price. The HYPE price is what is charged; any dollar figure is an estimate, and network gas is separate." },
+  LIVE
+    ? { q: "What if my pull never settles?", a: "Your payment stays in escrow in the contract. If the pull isn't settled within the timeout shown before you pay, a Reclaim button returns the full price to you — no one can stop it." }
+    : { q: "When will paid pulls open?", a: <>Only after an independent randomness source exists on Elysium, the contracts are independently audited, inventory is funded and legal review is complete. There is no date, and we won&rsquo;t invent one. The full list is in the <Link href="/docs#status" className="link">docs</Link>.</> },
+  { q: LIVE ? "How is the price set?" : "What would a paid pull cost?", a: `The price is fixed in HYPE in the contract (currently ${GENESIS.priceHype} HYPE). Any dollar figure is an estimate, and network gas is separate.` },
   { q: "What are the odds?", a: <>Legendary 5%, Rare 25%, Common 70% — published to the basis point. Within a tier, every token with capsules remaining is equally likely. See <Link href="/fairness#odds" className="link">fairness</Link>.</> },
   { q: "Is Lychee provably fair?", a: "We don't use that phrase. Demo results are verifiable against a published commitment, but the seed comes from our server. Onchain randomness on Elysium cannot yet be independently verified, and we document exactly what remains trusted." },
   { q: "How do I verify a result?", a: <>Every demo result has a &ldquo;Verify&rdquo; link. The <Link href="/fairness#verify" className="link">verifier</Link> recomputes the commitment, digest and outcome in your browser.</> },
@@ -19,7 +24,7 @@ const FAQ: { q: string; a: ReactNode }[] = [
   { q: "Will Lychee ever ask for my seed phrase?", a: "Never. Anyone who asks for it is not Lychee." },
   { q: "Is there a Lychee token?", a: "No. Lychee works without its own token, and none is part of this release." },
   { q: "Who runs Lychee?", a: "Lychee is an independent project built on Elysium. It is not affiliated with Kinetiq, Montra Markets or any token in its pool." },
-  { q: "Who can use it?", a: <>Paid participation, when available, will be limited to adults in eligible jurisdictions. Read <Link href="/legal/responsible-play" className="link">responsible play</Link>.</> },
+  { q: "Who can use it?", a: <>Paid participation is only for adults where it is lawful; you confirm this before your first paid pull, and Lychee does not verify identity. Read <Link href="/legal/responsible-play" className="link">responsible play</Link>.</> },
 ];
 
 export default function FaqPage() {

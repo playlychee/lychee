@@ -9,6 +9,8 @@ solc_version = "0.8.28"
 evm_version = "cancun"
 optimizer = true
 optimizer_runs = 2000
+# FundRewards.s.sol reads the reward list; nothing else is readable.
+fs_permissions = [{ access = "read", path = "./contracts/script" }]
 remappings = [
   "@openzeppelin/contracts/=node_modules/@openzeppelin/contracts/",
   "forge-std/=contracts/lib/forge-std/src/",

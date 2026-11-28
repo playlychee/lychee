@@ -553,4 +553,39 @@ contract HashChainRandomnessTest is Test {
         vm.expectRevert(HashChainRandomness.PendingRequests.selector);
         rng.commitChain(bytes32(uint256(1)));
     }
+
+    function test_revealWithTooLittleGasRevertsInsteadOfBurningTheSeed() public {
+        vm.prank(alice);
+        uint256 a = machine.pull{value: 1 ether}(bytes32("a"));
+        vm.prank(admin);
+        vm.expectRevert(HashChainRandomness.InsufficientGas.selector);
+        rng.reveal{gas: 600_000}(chain[7]);
+        // Nothing advanced: the same seed still settles the pull once enough gas is supplied.
+        assertEq(rng.head(), chain[8]);
+        vm.prank(admin);
+        rng.reveal(chain[7]);
+        (, LycheeMachine.Status sa,,,,,,,) = machine.pulls(a);
+        assertEq(uint8(sa), uint8(LycheeMachine.Status.Settled));
+    }
+
+    function test_callbackFitsWorstCaseTier() public {
+        // Fill the common tier to the 64-reward cap with 1-capsule rewards, then settle into it.
+        vm.startPrank(admin);
+        for (uint256 i = 0; i < 63; i++) {
+            MockToken t = new MockToken("X");
+            t.mint(admin, 1e18);
+            uint256 id = machine.listReward(t, 0, 1e18);
+            t.approve(address(machine), type(uint256).max);
+            machine.addInventory(id, 1);
+        }
+        vm.stopPrank();
+        for (uint256 k = 0; k < 4; k++) {
+            vm.prank(alice);
+            uint256 id = machine.pull{value: 1 ether}(keccak256(abi.encode(k)));
+            vm.prank(admin);
+            rng.reveal{gas: 1_200_000}(chain[7 - k]);
+            (, LycheeMachine.Status st,,,,,,,) = machine.pulls(id);
+            assertEq(uint8(st), uint8(LycheeMachine.Status.Settled), "callback ran out of gas");
+        }
+    }
 }

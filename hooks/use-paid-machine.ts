@@ -147,6 +147,24 @@ export function usePaidMachine() {
   const runRef = useRef(0);
 
   const wrongNetwork = isConnected && chainId !== activeChain.id;
+
+  /**
+   * Estimate gas and add a 30% margin. Some reward tokens run extra logic on transfer, so a
+   * wallet's tight estimate can occasionally run out of gas. Unused gas is never charged.
+   */
+  const gasWithMargin = useCallback(
+    async (functionName: "pull" | "claim" | "refund", args: readonly unknown[], value?: bigint) => {
+      if (!client || !address || !MACHINE_ADDRESS) return undefined;
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const g = await client.estimateContractGas({ account: address, address: MACHINE_ADDRESS, abi: lycheeMachineAbi, functionName, args: args as any, value } as any);
+        return (g * 13n) / 10n;
+      } catch {
+        return undefined; // let the wallet estimate; it will surface the revert reason
+      }
+    },
+    [client, address],
+  );
   const attested = !!address && !!attestations[address.toLowerCase()];
   const price = machine?.price ?? null;
 
@@ -264,13 +282,15 @@ export function usePaidMachine() {
     setClaim(null);
     setPhase("signing");
     try {
+      const seed = randomSeed();
       const hash = await writeContractAsync({
         address: machine.address,
         abi: lycheeMachineAbi,
         functionName: "pull",
-        args: [randomSeed()],
+        args: [seed],
         value: machine.price,
         chainId: activeChain.id,
+        gas: await gasWithMargin("pull", [seed], machine.price),
       });
       setRequestTx(hash);
       setPhase("submitted");
@@ -296,7 +316,7 @@ export function usePaidMachine() {
       onchain.refetch();
       balance.refetch();
     }
-  }, [blocker, machine, client, address, attested, writeContractAsync, awaitSettlement, onchain, balance]);
+  }, [blocker, machine, client, address, attested, writeContractAsync, awaitSettlement, onchain, balance, gasWithMargin]);
 
   /** Resume watching a pending pull (e.g. after a reload). */
   const resume = useCallback(
@@ -320,7 +340,7 @@ export function usePaidMachine() {
       if (!machine || !client) return;
       setError(null);
       try {
-        const hash = await writeContractAsync({ address: machine.address, abi: lycheeMachineAbi, functionName: "refund", args: [pullId], chainId: activeChain.id });
+        const hash = await writeContractAsync({ address: machine.address, abi: lycheeMachineAbi, functionName: "refund", args: [pullId], chainId: activeChain.id, gas: await gasWithMargin("refund", [pullId]) });
         await client.waitForTransactionReceipt({ hash });
         setActivePull(null);
         setPhase("idle");
@@ -331,7 +351,7 @@ export function usePaidMachine() {
         balance.refetch();
       }
     },
-    [machine, client, writeContractAsync, onchain, balance],
+    [machine, client, writeContractAsync, onchain, balance, gasWithMargin],
   );
 
   const claimReward = useCallback(
@@ -339,7 +359,7 @@ export function usePaidMachine() {
       if (!machine || !client) return;
       setClaim({ token, state: "signing" });
       try {
-        const hash = await writeContractAsync({ address: machine.address, abi: lycheeMachineAbi, functionName: "claim", args: [token], chainId: activeChain.id });
+        const hash = await writeContractAsync({ address: machine.address, abi: lycheeMachineAbi, functionName: "claim", args: [token], chainId: activeChain.id, gas: await gasWithMargin("claim", [token]) });
         setClaim({ token, state: "pending", tx: hash });
         const r = await client.waitForTransactionReceipt({ hash });
         setClaim({ token, state: r.status === "success" ? "done" : "error", tx: hash, error: r.status === "success" ? undefined : "Claim reverted." });
@@ -347,7 +367,7 @@ export function usePaidMachine() {
         setClaim({ token, state: "error", error: friendlyWalletError(e) });
       }
     },
-    [machine, client, writeContractAsync],
+    [machine, client, writeContractAsync, gasWithMargin],
   );
 
   const skip = useCallback(() => {

@@ -6,7 +6,7 @@ import { RARITY_META } from "@/config/machine";
 import { EXTERNAL } from "@/config/site";
 import { REGISTRY } from "@/config/tokens";
 import { useMarketMap } from "@/hooks/use-market";
-import { useDemoState } from "@/hooks/use-demo-machine";
+import { useInventoryView } from "@/hooks/use-inventory";
 import { cn, formatInt, formatPct, formatUsd, trendOf } from "@/lib/utils";
 import { Capsule } from "@/components/machine/capsule";
 import { Sparkline } from "./sparkline";
@@ -17,7 +17,8 @@ const ORDER = { legendary: 0, rare: 1, common: 2 } as const;
 /** "Inside the machine" — a horizontally scrolling, curated collection. */
 export function TokenCollection() {
   const market = useMarketMap();
-  const demo = useDemoState();
+  const view = useInventoryView();
+  const live = view.source === "onchain";
   const scroller = useRef<HTMLDivElement>(null);
   const tokens = [...REGISTRY].sort((a, b) => ORDER[a.rarity] - ORDER[b.rarity]);
 
@@ -46,7 +47,8 @@ export function TokenCollection() {
         {tokens.map((t) => {
           const m = market.map.get(t.address);
           const tr = trendOf(m?.change24hPct);
-          const left = demo?.inventory[t.address.toLowerCase()] ?? t.demoCapsules;
+          const inv = view.get(t.address);
+          const left = inv.capsules;
           return (
             <article
               key={t.address}
@@ -90,11 +92,11 @@ export function TokenCollection() {
                 <dl className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3 text-[12px]">
                   <div>
                     <dt className="t-caption">Per capsule</dt>
-                    <dd className="num text-fg">{formatInt(t.demoQuantity)}</dd>
+                    <dd className="num text-fg">{formatInt(inv.perCapsule || t.demoQuantity)}</dd>
                   </div>
                   <div className="text-right">
                     <dt className="t-caption">Inventory</dt>
-                    <dd className="num text-fg">{left} demo</dd>
+                    <dd className="num text-fg">{live && !inv.listed ? "not funded" : `${formatInt(left)}${live ? "" : " demo"}`}</dd>
                   </div>
                 </dl>
               </div>

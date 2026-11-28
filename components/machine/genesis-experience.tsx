@@ -358,13 +358,15 @@ function PullControls({ m, priceUsd, slot }: { m: ReturnType<typeof useDemoMachi
       >
         {m.busy ? "Pulling…" : m.availability.open ? "Pull a demo capsule" : "Demo machine empty"}
       </button>
-      <button className="btn btn-secondary w-full" disabled aria-describedby={`paid-note-${slot}`}>
-        <Lock size={14} aria-hidden /> Paid pull · {GENESIS.priceHype} HYPE
-      </button>
+      {!PAID_PULLS_ENABLED && (
+        <button className="btn btn-secondary w-full" disabled aria-describedby={`paid-note-${slot}`}>
+          <Lock size={14} aria-hidden /> Paid pull · {GENESIS.priceHype} HYPE
+        </button>
+      )}
       <p id={`paid-note-${slot}`} className="t-caption flex gap-1.5">
         <Info size={13} className="mt-[2px] shrink-0" aria-hidden />
         {PAID_PULLS_ENABLED
-          ? `Paid pulls settle onchain. Network gas is charged separately${priceUsd ? `; price ≈ ${formatUsd(priceUsd)} est.` : "."}`
+          ? `This is the free demo. Real pulls are in the Paid tab${priceUsd ? ` (≈ ${formatUsd(priceUsd)} est. per pull, plus gas)` : ""}.`
           : "Paid pulls stay disabled until independent randomness, an audit, a funded inventory and legal review are in place."}
       </p>
       <div id={`pull-status-${slot}`} data-pull-status role="status" aria-live="polite" className={cn("border-l-2 px-3 py-1 text-[12.5px]", m.phase === "error" ? "border-crimson text-fg" : "border-line-2 text-fg-1")}>
