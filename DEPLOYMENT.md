@@ -51,6 +51,14 @@ LYCHEE_LOCAL_MACHINE=$M pnpm test     # runs the onchain reader integration test
 
 Point the app at it with `NEXT_PUBLIC_NETWORK=local`, `NEXT_PUBLIC_MACHINE_ADDRESS=$M`, `NEXT_PUBLIC_APP_MODE=testnet`.
 
+### Full local paid-pull test (one command)
+
+```bash
+PW_CHANNEL=chrome pnpm test:onchain          # add --keep to leave anvil + app running for manual testing
+```
+
+Starts Anvil, deploys with a 5-minute settlement timeout and a dedicated reveal signer, enables paid pulls, builds an isolated copy of the app (`.next-e2e`) pointed at Anvil, and drives a real browser with an injected test wallet through: connect → review → confirm → settlement by the reveal service → reveal → claim; a timed-out pull → refund; live stats, activity and portfolio.
+
 ### Testnet (Elysium 99801)
 
 ```bash
@@ -60,7 +68,13 @@ CHAIN_HEAD=<head> forge script contracts/script/Deploy.s.sol --tc Deploy \
   --rpc-url elysium_testnet --broadcast --account lychee-deployer
 ```
 
-Then: grant roles to separate operator/pauser keys, list and fund testnet reward tokens, run a reveal service that reads `.secrets/chain.json` and calls `reveal` for each `RandomnessRequested`, set the app env (`NEXT_PUBLIC_NETWORK=testnet`, machine address, deploy block).
+Add `REVEALER_ADDRESS=<reveal signer>` to the deploy command so the reveal key gets only `OPERATOR_ROLE` on the randomness contract. Then:
+
+1. Grant `OPERATOR_ROLE` (inventory) and `PAUSER_ROLE` on the machine to separate keys.
+2. List and fund testnet reward tokens (`listReward`, `addInventory`).
+3. Run the reveal service (`services/revealer/README.md`) against the testnet RPC with `CHAIN_FILE=.secrets/chain.json`.
+4. Enable paid pulls on the contract (`setPaidPullsEnabled(true)`) — testnet only.
+5. Deploy the app with `NEXT_PUBLIC_NETWORK=testnet`, `NEXT_PUBLIC_APP_MODE=testnet`, `NEXT_PUBLIC_MACHINE_ADDRESS`, `NEXT_PUBLIC_MACHINE_DEPLOY_BLOCK`, `NEXT_PUBLIC_PAID_PULLS_ENABLED=true`.
 
 ### Mainnet (Elysium 99901) — **requires explicit authorisation**
 
@@ -71,6 +85,7 @@ Verify sources on the explorer's *Verify contract* page (`https://elysium.kineti
 ## 3. Operations
 
 ```bash
+pnpm revealer        # reveal service (see services/revealer/README.md)
 pnpm ops             # read-only health: chain ID, config, pause, tier cover, inventory vs balances, events, market freshness
 pnpm verify:tokens   # re-verify registry tokens onchain + against Montra
 ```

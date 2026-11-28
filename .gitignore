@@ -50,3 +50,4 @@ broadcast/
 /playwright-report/
 !.env.example
 .secrets/
+.next-e2e/

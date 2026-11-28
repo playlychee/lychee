@@ -6,10 +6,12 @@ import { useState } from "react";
 import { formatUnits } from "viem";
 import { useBalance, useConnection } from "wagmi";
 import { ACTIVE_NETWORK } from "@/config/network";
-import { GENESIS, PAID_PULLS_ENABLED, RARITIES, RARITY_META } from "@/config/machine";
-import { REGISTRY } from "@/config/tokens";
+import { GENESIS, MACHINE_ADDRESS, PAID_PULLS_ENABLED, RARITIES, RARITY_META, type Rarity } from "@/config/machine";
+import { REGISTRY, registryToken } from "@/config/tokens";
 import { useDemoMachine, type PullPhase } from "@/hooks/use-demo-machine";
 import { useMarketMap } from "@/hooks/use-market";
+import { usePaidMachine, type PaidPhase } from "@/hooks/use-paid-machine";
+import type { OnchainMachine } from "@/hooks/use-onchain-machine";
 import { activeChain } from "@/lib/blockchain/chains";
 import { tierCapsules } from "@/lib/machine/engine";
 import { demoStore } from "@/lib/machine/demo-store";
@@ -18,7 +20,8 @@ import { TokenAvatar } from "@/components/markets/token-avatar";
 import { Capsule } from "./capsule";
 import { LycheeMachine, type MachinePhase } from "./lychee-machine";
 import { OddsBar } from "./odds-bar";
-import { Reveal } from "./reveal";
+import { PaidControls } from "./paid-controls";
+import { Reveal, type RevealResult } from "./reveal";
 
 const STATUS: Record<PullPhase, string> = {
   idle: "Ready. A demo pull is free and transfers nothing.",
@@ -30,6 +33,28 @@ const STATUS: Record<PullPhase, string> = {
   error: "Pull failed.",
 };
 
+function paidMachinePhase(p: PaidPhase, closed: boolean): MachinePhase {
+  if (closed && (p === "idle" || p === "error" || p === "review")) return "closed";
+  if (p === "signing" || p === "submitted" || p === "settling") return "waiting";
+  if (p === "mixing") return "mixing";
+  if (p === "dispensing" || p === "opening" || p === "revealed") return "dispensed";
+  return "idle";
+}
+
+type Mode = "demo" | "paid";
+
+function ModeToggle({ mode, setMode, disabled }: { mode: Mode; setMode: (m: Mode) => void; disabled: boolean }) {
+  return (
+    <div className="seg" role="group" aria-label="Pull mode">
+      {(["paid", "demo"] as const).map((k) => (
+        <button key={k} aria-pressed={mode === k} onClick={() => setMode(k)} disabled={disabled}>
+          {k === "paid" ? "Paid" : "Free demo"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function machinePhase(p: PullPhase, open: boolean): MachinePhase {
   if (!open && (p === "idle" || p === "error")) return "closed";
   if (p === "waiting") return "waiting";
@@ -40,30 +65,60 @@ function machinePhase(p: PullPhase, open: boolean): MachinePhase {
 
 export function GenesisExperience({ layout = "full" }: { layout?: "full" | "feature" }) {
   const m = useDemoMachine();
+  const paid = usePaidMachine();
   const market = useMarketMap();
-  const priceUsd = market.hypeUsd ? Number(GENESIS.priceHype) * market.hypeUsd : null;
-  const mp = machinePhase(m.phase, m.availability.open);
+  const [mode, setMode] = useState<Mode>(PAID_PULLS_ENABLED && MACHINE_ADDRESS ? "paid" : "demo");
+  const isPaid = mode === "paid";
+  const onchain = paid.machine;
+  const priceUsd = market.hypeUsd ? Number(onchain ? formatUnits(onchain.price, 18) : GENESIS.priceHype) * market.hypeUsd : null;
+  const paidClosed = !!onchain && (onchain.paused || !onchain.isOpen);
+  const mp = isPaid ? paidMachinePhase(paid.phase, paidClosed) : machinePhase(m.phase, m.availability.open);
+  const switchDisabled = m.busy || paid.busy;
+
+  const demoResult: RevealResult | null = m.result
+    ? { id: m.result.id, kind: "demo", rarity: m.result.rarity, token: m.result.token, symbol: m.result.symbol, name: registryToken(m.result.token)?.name ?? m.result.symbol, quantity: m.result.quantity }
+    : null;
+  const paidResult: RevealResult | null = paid.result
+    ? {
+        id: paid.result.id,
+        kind: "onchain",
+        rarity: paid.result.rarity,
+        token: paid.result.token,
+        symbol: paid.result.symbol,
+        name: paid.result.name,
+        quantity: Number(formatUnits(paid.result.amount, paid.result.decimals)),
+        settleTx: paid.result.settleTx,
+        requestTx: paid.result.requestTx,
+      }
+    : null;
+  const result = isPaid ? paidResult : demoResult;
 
   const stage = (
     <div className="relative mx-auto w-full max-w-[460px]">
       <LycheeMachine
         phase={mp}
-        result={m.result?.rarity ?? null}
-        onCrank={m.availability.open ? m.pull : undefined}
-        crankDisabled={m.busy || !m.availability.open}
+        result={result?.rarity ?? null}
+        onCrank={isPaid ? (paid.blocker ? undefined : paid.review) : m.availability.open ? m.pull : undefined}
+        crankDisabled={isPaid ? !!paid.blocker || paid.busy || !PAID_PULLS_ENABLED : m.busy || !m.availability.open}
       />
       <Reveal
-        pull={m.result}
-        phase={m.phase}
-        market={m.result ? market.map.get(m.result.token) : undefined}
+        result={result}
+        phase={isPaid ? paid.phase : m.phase}
+        market={result ? market.map.get(result.token.toLowerCase()) : undefined}
         hypeUsd={market.hypeUsd}
-        onClose={m.reset}
-        onSkip={m.skip}
+        onClose={isPaid ? paid.reset : m.reset}
+        onSkip={isPaid ? paid.skip : m.skip}
+        onClaim={isPaid && paid.result ? () => paid.claimReward(paid.result!.token) : undefined}
+        claim={isPaid && paid.claim && paid.result && paid.claim.token === paid.result.token ? paid.claim : null}
       />
     </div>
   );
 
-  const pullButton = (slot: string) => <PullControls m={m} priceUsd={priceUsd} slot={slot} />;
+  const toggle = paid.onchain.configured ? <ModeToggle mode={mode} setMode={setMode} disabled={switchDisabled} /> : null;
+  const odds = isPaid && onchain ? { legendary: onchain.legendaryBps, rare: onchain.rareBps, common: onchain.commonBps } : undefined;
+  const pullButton = (slot: string) =>
+    isPaid ? <PaidControls p={paid} hypeUsd={market.hypeUsd} slot={slot} /> : <PullControls m={m} priceUsd={priceUsd} slot={slot} />;
+  const inventory = isPaid ? <OnchainInventory machine={onchain} /> : null;
 
   if (layout === "feature") {
     return (
@@ -73,11 +128,12 @@ export function GenesisExperience({ layout = "full" }: { layout?: "full" | "feat
           {stage}
         </div>
         <div className="flex flex-col gap-6">
-          <MachineHeader priceUsd={priceUsd} />
+          <MachineHeader priceUsd={priceUsd} machine={isPaid ? onchain : null} />
+          {toggle}
           <div className="card p-5">
-            <div className="panel-title mb-3">Published odds</div>
-            <OddsBar />
-            <InventoryRows inventory={m.state?.inventory} compact />
+            <div className="panel-title mb-3">Published odds{isPaid ? " · onchain" : ""}</div>
+            <OddsBar bps={odds} />
+            {inventory ?? <InventoryRows inventory={m.state?.inventory} compact />}
           </div>
           <WalletRow />
           {pullButton("feature")}
@@ -100,10 +156,17 @@ export function GenesisExperience({ layout = "full" }: { layout?: "full" | "feat
               <div className="panel-title">Machine 01</div>
               <h1 className="t-subtitle mt-1">{GENESIS.name}</h1>
             </div>
-            <span className={cn("tag", m.availability.open ? "border-up/40 text-up" : "border-crimson/50 text-crimson")}>
-              {m.availability.open ? "Open · Demo" : "Closed"}
-            </span>
+            {isPaid ? (
+              <span className={cn("tag", onchain?.isOpen && !onchain.paused ? "border-up/40 text-up" : "border-crimson/50 text-crimson")}>
+                {!onchain ? "Reading…" : onchain.paused ? "Paused" : onchain.isOpen ? "Open · Onchain" : "Closed"}
+              </span>
+            ) : (
+              <span className={cn("tag", m.availability.open ? "border-up/40 text-up" : "border-crimson/50 text-crimson")}>
+                {m.availability.open ? "Open · Demo" : "Closed"}
+              </span>
+            )}
           </div>
+          {toggle && <div className="relative mt-4">{toggle}</div>}
           <div className="relative mt-2">{stage}</div>
           <div className="relative mt-2 lg:hidden">{pullButton("mobile")}</div>
         </div>
@@ -111,19 +174,19 @@ export function GenesisExperience({ layout = "full" }: { layout?: "full" | "feat
 
       <aside aria-label="Machine details" className="order-2 flex flex-col gap-4 lg:order-3">
         <div className="card p-5">
-          <MachineHeader priceUsd={priceUsd} small />
+          <MachineHeader priceUsd={priceUsd} small machine={isPaid ? onchain : null} />
         </div>
         <div className="hidden lg:block">{pullButton("desktop")}</div>
         <div className="card p-5">
           <div className="flex items-center justify-between">
             <div className="panel-title">Published odds</div>
-            <span className="t-caption">config v{GENESIS.configVersion}</span>
+            <span className="t-caption">config v{isPaid && onchain ? onchain.configVersion : GENESIS.configVersion}</span>
           </div>
-          <OddsBar className="mt-3" />
-          <InventoryRows inventory={m.state?.inventory} />
+          <OddsBar className="mt-3" bps={odds} />
+          {inventory ?? <InventoryRows inventory={m.state?.inventory} />}
         </div>
         <WalletRow />
-        <ClientSeed m={m} />
+        {!isPaid && <ClientSeed m={m} />}
         <Link href="/fairness" className="card group flex items-center gap-3 p-4 transition-colors hover:border-line-2">
           <ShieldCheck size={18} className="text-fg-1" aria-hidden />
           <span className="flex-1">
@@ -141,9 +204,14 @@ export function GenesisExperience({ layout = "full" }: { layout?: "full" | "feat
             <Capsule rarity="rare" size={30} />
             <div className="min-w-0 flex-1">
               <div className="text-[13.5px]">{GENESIS.name}</div>
-              <div className="t-caption">{REGISTRY.length} tokens · demo</div>
+              <div className="t-caption">
+                {isPaid && onchain ? `${onchain.rewards.filter((r) => r.active && r.capsules > 0).length} tokens · onchain` : `${REGISTRY.length} tokens · demo`}
+              </div>
             </div>
-            <span className={cn("h-1.5 w-1.5 rounded-full", m.availability.open ? "bg-up" : "bg-crimson")} aria-label={m.availability.open ? "open" : "closed"} />
+            {(() => {
+              const open = isPaid ? !!onchain && onchain.isOpen && !onchain.paused : m.availability.open;
+              return <span className={cn("h-1.5 w-1.5 rounded-full", open ? "bg-up" : "bg-crimson")} aria-label={open ? "open" : "closed"} />;
+            })()}
           </div>
           <p className="t-caption mt-3">One machine, on purpose. New machines open only when they do something genuinely different.</p>
         </div>
@@ -160,26 +228,43 @@ export function GenesisExperience({ layout = "full" }: { layout?: "full" | "feat
   );
 }
 
-function MachineHeader({ priceUsd, small }: { priceUsd: number | null; small?: boolean }) {
+function MachineHeader({ priceUsd, small, machine }: { priceUsd: number | null; small?: boolean; machine?: OnchainMachine | null }) {
+  const funded = machine ? machine.rewards.filter((r) => r.active && r.capsules > 0).length : 0;
   return (
     <div>
       {!small && <div className="eyebrow">Machine 01 · {ACTIVE_NETWORK.name}</div>}
       {!small && <h3 className="t-title mt-2">{GENESIS.name}</h3>}
       <dl className={cn("grid grid-cols-2 gap-px overflow-hidden border border-line bg-line", small ? "" : "mt-5")} style={{ borderRadius: 2 }}>
-        <div className="bg-bg-1 p-3.5">
-          <dt className="panel-title">Entry</dt>
-          <dd className="mt-1.5 font-serif text-[24px] leading-none">Free demo</dd>
-          <dd className="t-caption mt-1">No deposit · no transfer</dd>
-        </div>
-        <div className="bg-bg-1 p-3.5">
-          <dt className="panel-title">Paid price</dt>
-          <dd className="num mt-1.5 text-[15px] text-fg-1">{GENESIS.priceHype} HYPE</dd>
-          <dd className="t-caption mt-1">{priceUsd ? `≈ ${formatUsd(priceUsd)} est. · ` : ""}not yet enabled</dd>
-        </div>
+        {machine ? (
+          <div className="bg-bg-1 p-3.5">
+            <dt className="panel-title">Entry</dt>
+            <dd className="num mt-1.5 text-[18px] leading-none">{formatNumber(Number(formatUnits(machine.price, 18)), 6)} HYPE</dd>
+            <dd className="t-caption mt-1">{priceUsd ? `≈ ${formatUsd(priceUsd)} est. · ` : ""}+ network fee</dd>
+          </div>
+        ) : (
+          <div className="bg-bg-1 p-3.5">
+            <dt className="panel-title">Entry</dt>
+            <dd className="mt-1.5 font-serif text-[24px] leading-none">Free demo</dd>
+            <dd className="t-caption mt-1">No deposit · no transfer</dd>
+          </div>
+        )}
+        {machine ? (
+          <div className="bg-bg-1 p-3.5">
+            <dt className="panel-title">Status</dt>
+            <dd className="mt-1.5 text-[15px]">{machine.paused ? "Paused" : !machine.paidPullsEnabled ? "Paid pulls off" : machine.isOpen ? "Open" : "Closed"}</dd>
+            <dd className="t-caption mt-1">{machine.pendingPulls} pending settlement{machine.pendingPulls === 1 ? "" : "s"}</dd>
+          </div>
+        ) : (
+          <div className="bg-bg-1 p-3.5">
+            <dt className="panel-title">Paid price</dt>
+            <dd className="num mt-1.5 text-[15px] text-fg-1">{GENESIS.priceHype} HYPE</dd>
+            <dd className="t-caption mt-1">{priceUsd ? `≈ ${formatUsd(priceUsd)} est. · ` : ""}{MACHINE_ADDRESS ? "see Paid mode" : "not yet enabled"}</dd>
+          </div>
+        )}
         <div className="bg-bg-1 p-3.5">
           <dt className="panel-title">Tokens</dt>
-          <dd className="num mt-1.5 text-[15px]">{REGISTRY.length} approved</dd>
-          <dd className="t-caption mt-1">0 funded onchain</dd>
+          <dd className="num mt-1.5 text-[15px]">{machine ? `${funded} funded` : `${REGISTRY.length} approved`}</dd>
+          <dd className="t-caption mt-1">{machine ? "read from the contract" : `${MACHINE_ADDRESS ? "see Paid mode" : "0 funded onchain"}`}</dd>
         </div>
         <div className="bg-bg-1 p-3.5">
           <dt className="panel-title">Network</dt>
@@ -188,6 +273,31 @@ function MachineHeader({ priceUsd, small }: { priceUsd: number | null; small?: b
         </div>
       </dl>
     </div>
+  );
+}
+
+function OnchainInventory({ machine }: { machine: OnchainMachine | null }) {
+  if (!machine) return <div className="ghost mt-4 h-16 w-full" />;
+  const order: Rarity[] = ["legendary", "rare", "common"];
+  const bps = { legendary: machine.legendaryBps, rare: machine.rareBps, common: machine.commonBps };
+  return (
+    <ul className="mt-4 flex flex-col gap-2.5">
+      {order.map((r) => {
+        const rewards = machine.rewards.filter((w) => w.rarity === r && w.active);
+        return (
+          <li key={r} className="flex items-center gap-3 text-[13px]">
+            <Capsule rarity={r} size={18} />
+            <span className="w-[74px]" style={{ color: r === "common" ? "var(--fg)" : RARITY_META[r].tone }}>
+              {RARITY_META[r].label}
+            </span>
+            <span className="num text-fg">{(bps[r] / 100).toFixed(2)}%</span>
+            <span className="t-caption ml-auto num">
+              {rewards.length} tokens · {formatInt(machine.tierCapsules[r])} capsules
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

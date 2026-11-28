@@ -12,6 +12,14 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Build output and vendored code
+    ".next-e2e/**",
+    "contracts/out/**",
+    "contracts/cache/**",
+    "contracts/lib/**",
+    "broadcast/**",
+    "test-results/**",
+    "playwright-report/**",
   ]),
 ]);
 

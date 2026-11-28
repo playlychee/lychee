@@ -32,6 +32,7 @@ Requirements: Node 20.9+ (tested on 24), pnpm 9+, Foundry for contracts, Python 
 ```bash
 pnpm check                     # eslint, tsc, vitest, forge test, next build
 pnpm test:e2e                  # Playwright (PW_CHANNEL=chrome to use an installed Chrome)
+pnpm test:onchain              # full local paid-pull stack: anvil + contracts + reveal service + browser
 pnpm contracts:build           # forge build + typed ABI export
 pnpm ops                       # read-only operational status
 pnpm verify:tokens             # re-verify token registry onchain
@@ -59,6 +60,7 @@ public/
   artwork/            painted landscapes (AVIF/WebP) + botanical SVGs
   brand/              logo SVGs, PNG icons, social graphics, OFL fonts
   machine/            machine SVG/PNG/WebP (transparent), capsule SVGs
+services/revealer/    reveal service that settles paid pulls (hash-chain commit-reveal)
 scripts/              artwork painter, brand build/render, screenshots, ops, hash chain, token verify
 tests/unit|e2e        Vitest + Playwright
 docs/                 screenshots, brand sheet

@@ -60,6 +60,23 @@ idle ─click─► waiting: GET /api/demo/commit (session, nonce) → commitmen
 
 `serverSeed = HMAC-SHA256(LYCHEE_DEMO_SECRET, "demo:{session}:{nonce}")`. The beacon is stateless; see SECURITY.md for its limits.
 
+## Paid pull sequence (onchain)
+
+```
+idle ─Pull─► review: price, estimated network fee, USD estimate, balance, onchain odds,
+                     session spend, eligibility acknowledgement (required)          ← nothing sent
+     ─Confirm in wallet─► signing ─► submitted (pull(userSeed) with value = price)
+     ─receipt─► settling: PullRequested → pullId; poll pulls(pullId)
+                 ├─ Settled  → read PullSettled → result final ─► mixing ─► dispensing ─► opening ─► revealed
+                 ├─ Refunded → error state
+                 └─ chain time ≥ requestedAt + settlementTimeout → refundable ─Reclaim─► refund(pullId)
+revealed ─Claim─► claim(token) (pull pattern; works while paused)
+```
+
+`userSeed` is 32 random bytes from the browser. Pending pulls are rediscovered from `PullRequested` events after a reload (`usePendingPulls`) and can be watched or refunded. Wallet or chain changes abandon the UI flow (never the onchain state). The reveal service (`services/revealer`) watches `HashChainRandomness.pendingRequests()` and reveals the next chain link for the oldest request.
+
+The app enables paid mode only when `NEXT_PUBLIC_PAID_PULLS_ENABLED=true`, a machine address is set and `APP_MODE ≠ demo`; the contract's own `paidPullsEnabled`, `paused` and `isOpen` are then read live and gate every action.
+
 ## Outcome function (shared by demo, verifier and tests)
 
 ```

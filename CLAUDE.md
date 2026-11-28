@@ -19,6 +19,7 @@ Lychee is an onchain gacha machine for discovering Elysium tokens. Read README.m
 pnpm dev                # http://localhost:3000
 pnpm check              # lint + typecheck + vitest + forge test + build
 pnpm test:e2e           # Playwright (set PW_CHANNEL=chrome if bundled browsers are missing)
+pnpm test:onchain       # local anvil stack: paid pull → reveal → claim, refund, live stats
 pnpm contracts:build    # forge build + regenerate lib/blockchain/machine-abi.ts
 pnpm ops                # read-only onchain/market health
 ```

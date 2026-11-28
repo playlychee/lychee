@@ -5,13 +5,15 @@ import { formatUnits } from "viem";
 import { useBalance, useConnection, useReadContracts } from "wagmi";
 import { ACTIVE_NETWORK } from "@/config/network";
 import { MACHINE_ADDRESS } from "@/config/machine";
-import { REGISTRY } from "@/config/tokens";
 import { useMounted } from "@/hooks/use-mounted";
+import { useOnchainMachine } from "@/hooks/use-onchain-machine";
+import { usePaidMachine, usePendingPulls } from "@/hooks/use-paid-machine";
 import { activeChain } from "@/lib/blockchain/chains";
 import { lycheeMachineAbi } from "@/lib/blockchain/machine-abi";
 import { formatNumber, shortAddress } from "@/lib/utils";
 import { ActivityTable } from "@/components/markets/activity-feed";
 import { ConnectDialog } from "./connect-button";
+import { PendingList } from "@/components/machine/paid-controls";
 
 export function WalletPortfolio() {
   const mounted = useMounted();
@@ -19,11 +21,16 @@ export function WalletPortfolio() {
   const [open, setOpen] = useState(false);
   const wrong = isConnected && chainId !== activeChain.id;
   const bal = useBalance({ address, chainId: activeChain.id, query: { enabled: !!address && !wrong } });
+  const { machine } = useOnchainMachine();
+  const paid = usePaidMachine();
+  const pending = usePendingPulls(address, machine);
+  const tokens = machine ? [...new Map(machine.rewards.map((r) => [r.token.toLowerCase(), r])).values()] : [];
   const claims = useReadContracts({
-    contracts: MACHINE_ADDRESS && address
-      ? REGISTRY.map((t) => ({ address: MACHINE_ADDRESS as `0x${string}`, abi: lycheeMachineAbi, functionName: "claimable", args: [address, t.address], chainId: activeChain.id }) as const)
-      : [],
-    query: { enabled: !!MACHINE_ADDRESS && !!address && !wrong },
+    contracts:
+      MACHINE_ADDRESS && address
+        ? tokens.map((t) => ({ address: MACHINE_ADDRESS as `0x${string}`, abi: lycheeMachineAbi, functionName: "claimable", args: [address, t.token], chainId: activeChain.id }) as const)
+        : [],
+    query: { enabled: !!MACHINE_ADDRESS && !!address && !wrong && tokens.length > 0, refetchInterval: 10_000 },
   });
 
   if (!mounted) return <div className="ghost h-32 w-full" />;
@@ -44,7 +51,7 @@ export function WalletPortfolio() {
   }
 
   const claimable = (claims.data ?? [])
-    .map((r, i) => ({ t: REGISTRY[i], v: r.status === "success" ? (r.result as bigint) : 0n }))
+    .map((r, i) => ({ t: tokens[i], v: r.status === "success" ? (r.result as bigint) : 0n }))
     .filter((x) => x.v > 0n);
 
   return (
@@ -74,15 +81,31 @@ export function WalletPortfolio() {
           {claimable.length === 0 ? (
             <p className="t-label mt-3">Nothing to claim.</p>
           ) : (
-            <ul className="mt-3 flex flex-col gap-2">
-              {claimable.map(({ t, v }) => (
-                <li key={t.address} className="flex justify-between text-[13.5px]">
-                  <span>{t.symbol}</span>
-                  <span className="num">{formatNumber(Number(formatUnits(v, t.decimals)), 2)}</span>
-                </li>
-              ))}
+            <ul className="mt-3 flex flex-col">
+              {claimable.map(({ t, v }) => {
+                const c = paid.claim?.token.toLowerCase() === t.token.toLowerCase() ? paid.claim : null;
+                return (
+                  <li key={t.token} className="flex items-center justify-between gap-3 border-b border-line py-2 text-[13.5px] last:border-0">
+                    <span>{t.symbol}</span>
+                    <span className="num ml-auto">{formatNumber(Number(formatUnits(v, t.decimals)), 2)}</span>
+                    <button
+                      className="btn btn-secondary btn-sm"
+                      disabled={c?.state === "signing" || c?.state === "pending"}
+                      onClick={async () => {
+                        await paid.claimReward(t.token);
+                        claims.refetch();
+                      }}
+                    >
+                      {c?.state === "signing" ? "Check wallet…" : c?.state === "pending" ? "Claiming…" : "Claim"}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
+          <div className="mt-4">
+            <PendingList rows={pending.data ?? []} onRefund={paid.refund} disabled={paid.busy} />
+          </div>
         </div>
       ) : (
         <p className="t-caption">No Lychee machine is deployed on {ACTIVE_NETWORK.name} yet, so there are no confirmed pulls, pending settlements or claimable rewards for any wallet.</p>

@@ -19,7 +19,9 @@
     "screenshots": "node scripts/screenshots.mjs",
     "ops": "node scripts/ops.mjs",
     "verify:tokens": "node scripts/verify-tokens.mjs",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:contracts && pnpm build"
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:contracts && pnpm build",
+    "test:onchain": "node scripts/onchain-e2e.mjs",
+    "revealer": "node services/revealer/revealer.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.3.1",

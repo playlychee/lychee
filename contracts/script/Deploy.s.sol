@@ -49,6 +49,14 @@ contract Deploy is Script {
         LycheeMachine machine = new LycheeMachine(admin, rng, price, 500, 2500, timeout);
         rng.setMachine(machine);
 
+        // Dedicated reveal signer: it gets OPERATOR_ROLE on the randomness contract only.
+        address revealer = vm.envOr("REVEALER_ADDRESS", address(0));
+        if (revealer != address(0)) {
+            rng.grantRole(rng.OPERATOR_ROLE(), revealer);
+            rng.renounceRole(rng.OPERATOR_ROLE(), admin);
+            console2.log("Revealer", revealer);
+        }
+
         if (block.chainid == 31337) {
             string[3] memory names = ["Demo Common", "Demo Rare", "Demo Legendary"];
             string[3] memory syms = ["DCOM", "DRARE", "DLEG"];

@@ -35,12 +35,19 @@ Player payments in escrow · funded reward inventory · settled-but-unclaimed re
 6. **Frontend supply chain.** Pin dependencies, review updates, serve with a strict CSP.
 7. **Rate limiting** is per-instance in memory.
 
+## Reveal service
+
+- Holds only `OPERATOR_ROLE` on `HashChainRandomness`; it cannot touch funds, odds or inventory. The deploy script grants it and removes the role from the deployer.
+- Key from an encrypted v3 keystore (preferred) or a secret-manager-injected variable; refuses to start on an unexpected chain ID or without the role.
+- The chain file predicts every outcome: store it like a private key. Compromise = players can be front-run → pause, rotate the chain (`commitChain`) once pending requests drain.
+- Liveness: if it stops, pulls become refundable after the timeout. Monitor `/health` and the `hash chain running low` warning.
+
 ## Web application
 
 - No secrets in client bundles; only `NEXT_PUBLIC_*` values are exposed. Provider keys belong in `ELYSIUM_RPC_URL_SERVER`.
 - All route inputs validated with zod; the candles proxy only serves registry addresses.
 - External images load with `referrerPolicy="no-referrer"`; external links use `rel="noreferrer"`.
-- The app never requests token approvals, never auto-sends transactions and never asks for seed phrases or private keys.
+- The app never requests token approvals, never auto-sends transactions and never asks for seed phrases or private keys. Every paid pull needs an explicit review, an eligibility acknowledgement and a wallet confirmation; Lychee never pulls again on its own.
 
 ## Launch gate (all required before `setPaidPullsEnabled(true)`)
 

@@ -26,7 +26,12 @@ export interface NetworkConfig {
   testnet: boolean;
 }
 
-const env = (k: string) => (typeof process !== "undefined" ? process.env[k] : undefined);
+// Literal references so Next.js inlines them into the browser bundle (dynamic lookups are undefined client-side).
+const PUBLIC = {
+  NETWORK: process.env.NEXT_PUBLIC_NETWORK,
+  RPC_URL: process.env.NEXT_PUBLIC_ELYSIUM_RPC_URL,
+  EXPLORER_URL: process.env.NEXT_PUBLIC_EXPLORER_URL,
+};
 
 export const NETWORKS: Record<NetworkKey, NetworkConfig> = {
   mainnet: {
@@ -70,12 +75,12 @@ export const NETWORKS: Record<NetworkKey, NetworkConfig> = {
   },
 };
 
-const selected = (env("NEXT_PUBLIC_NETWORK") as NetworkKey | undefined) ?? "mainnet";
+const selected: NetworkKey = PUBLIC.NETWORK === "testnet" || PUBLIC.NETWORK === "local" ? PUBLIC.NETWORK : "mainnet";
 
 export const ACTIVE_NETWORK: NetworkConfig = {
   ...(NETWORKS[selected] ?? NETWORKS.mainnet),
-  ...(env("NEXT_PUBLIC_ELYSIUM_RPC_URL") ? { rpcUrl: env("NEXT_PUBLIC_ELYSIUM_RPC_URL")! } : {}),
-  ...(env("NEXT_PUBLIC_EXPLORER_URL") ? { explorerUrl: env("NEXT_PUBLIC_EXPLORER_URL")! } : {}),
+  ...(PUBLIC.RPC_URL ? { rpcUrl: PUBLIC.RPC_URL } : {}),
+  ...(PUBLIC.EXPLORER_URL ? { explorerUrl: PUBLIC.EXPLORER_URL } : {}),
 };
 
 /** Verified HyperEVM-side contracts for the Elysium rollup (informational). */
