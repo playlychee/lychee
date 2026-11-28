@@ -17,6 +17,7 @@ export function friendlyWalletError(e: unknown): string {
   if (/already pending/i.test(msg)) return "Your wallet already has a pending request. Open it to continue.";
   if (/unrecognized chain|4902|not been added/i.test(msg)) return "Your wallet doesn't know Elysium yet. Approve the network addition in your wallet.";
   if (/provider not found|connector not found/i.test(msg)) return "No browser wallet detected.";
+  if (/RPC Request failed|HTTP request failed|rate limit|429/i.test(msg)) return "The Elysium network is busy right now. Try again in a moment.";
   return msg ? msg.split("\n")[0] : "Something went wrong talking to your wallet.";
 }
 

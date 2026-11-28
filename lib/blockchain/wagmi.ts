@@ -18,7 +18,8 @@ export const appKitNetworks: [AppKitNetwork, ...AppKitNetwork[]] = [activeChain]
 export const wagmiAdapter = new WagmiAdapter({
   projectId: REOWN_PROJECT_ID,
   networks: appKitNetworks,
-  transports: { [activeChain.id]: http(undefined, { batch: true, retryCount: 2 }) },
+  // The public Elysium RPC rate-limits bursts: retry with backoff (0.4s, 0.8s, 1.6s, 3.2s).
+  transports: { [activeChain.id]: http(undefined, { batch: true, retryCount: 4, retryDelay: 400 }) },
   ssr: true,
 });
 

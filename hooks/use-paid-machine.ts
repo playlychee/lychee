@@ -2,13 +2,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { formatUnits, toHex, type Address, type Hash } from "viem";
+import { formatUnits, parseEventLogs, toHex, type Address, type Hash, type PublicClient, type TransactionReceipt } from "viem";
 import { useBalance, useConnection, usePublicClient, useWriteContract } from "wagmi";
 import { GENESIS, MACHINE_ADDRESS, MACHINE_DEPLOY_BLOCK, RARITIES, type Rarity } from "@/config/machine";
 import { activeChain } from "@/lib/blockchain/chains";
 import { lycheeMachineAbi } from "@/lib/blockchain/machine-abi";
 import { friendlyWalletError } from "@/components/wallet/connect-button";
-import { rewardByToken, useOnchainMachine, type OnchainMachine } from "./use-onchain-machine";
+import { useOnchainMachine, type OnchainMachine } from "./use-onchain-machine";
 
 export type PaidPhase =
   | "idle"
@@ -33,7 +33,8 @@ export interface PaidResult {
   amount: bigint;
   decimals: number;
   requestTx: Hash;
-  settleTx: Hash;
+  /** Settlement tx, when its event could be read (the public RPC is sometimes rate-limited). */
+  settleTx?: Hash;
 }
 
 export interface PendingPull {
@@ -46,6 +47,37 @@ export interface PendingPull {
 const STATUS = { None: 0, Pending: 1, Settled: 2, Refunded: 3 } as const;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const LOOKBACK = 500_000n;
+
+/** Retry a read with backoff — the public Elysium RPC rate-limits bursts. */
+async function retry<T>(fn: () => Promise<T>, tries = 5, baseMs = 600): Promise<T> {
+  let last: unknown;
+  for (let i = 0; i < tries; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      last = e;
+      if (i < tries - 1) await sleep(baseMs * 2 ** i);
+    }
+  }
+  throw last;
+}
+
+/**
+ * Poll for a receipt, tolerating RPC errors. Once a pull is sent it is onchain whatever the
+ * RPC says, so a failed read must never look like a failed pull.
+ */
+async function waitForReceipt(client: PublicClient, hash: Hash, run: () => boolean, timeoutMs = 600_000): Promise<TransactionReceipt | null> {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end && run()) {
+    const r = await client.getTransactionReceipt({ hash }).catch(() => null);
+    if (r) return r;
+    await sleep(2000);
+  }
+  return null;
+}
+
+export const SENT_NOT_CONFIRMED =
+  "Your pull was sent but the network hasn't confirmed it to this page yet. Don't pull again — it will appear under Pending or in Activity once confirmed.";
 
 // ---------------------------------------------------------------------------
 // Eligibility attestation (per wallet, per browser). A legal gate is still required
@@ -96,7 +128,7 @@ export function usePendingPulls(player?: Address, machine?: OnchainMachine | nul
   return useQuery<PendingPull[]>({
     queryKey: ["pending-pulls", player, MACHINE_ADDRESS],
     enabled: !!player && !!MACHINE_ADDRESS && !!client && !!machine,
-    refetchInterval: 10_000,
+    refetchInterval: 15_000,
     queryFn: async () => {
       const to = await client!.getBlockNumber();
       const floor = MACHINE_DEPLOY_BLOCK;
@@ -110,9 +142,11 @@ export function usePendingPulls(player?: Address, machine?: OnchainMachine | nul
         toBlock: to,
       });
       const ids = [...new Set(logs.map((l) => l.args.pullId!))].slice(-50);
-      const rows = await Promise.all(
-        ids.map((id) => client!.readContract({ address: MACHINE_ADDRESS!, abi: lycheeMachineAbi, functionName: "pulls", args: [id] })),
-      );
+      // One multicall instead of one RPC call per pull (the public RPC rate-limits bursts).
+      const rows = await client!.multicall({
+        allowFailure: false,
+        contracts: ids.map((id) => ({ address: MACHINE_ADDRESS!, abi: lycheeMachineAbi, functionName: "pulls", args: [id] }) as const),
+      });
       return rows
         .map((r, i) => ({ id: ids[i], r }))
         .filter(({ r }) => Number(r[1]) === STATUS.Pending)
@@ -231,22 +265,30 @@ export function usePaidMachine() {
       while (run === runRef.current) {
         const p = await client.readContract({ address: machine.address, abi: lycheeMachineAbi, functionName: "pulls", args: [pull.pullId] }).catch(() => null);
         const status = p ? Number(p[1]) : STATUS.Pending;
-        if (status === STATUS.Settled) {
-          const logs = await client.getContractEvents({ address: machine.address, abi: lycheeMachineAbi, eventName: "PullSettled", args: { pullId: pull.pullId }, fromBlock });
-          const ev = logs[0];
-          if (!ev) throw new Error("Settled, but the settlement event could not be found. Check Activity.");
-          const reward = rewardByToken(machine, ev.args.token!);
+        if (status === STATUS.Settled && p) {
+          // Prefer the PullSettled event (exact amount + settlement tx); fall back to the pull's
+          // recorded reward if the RPC won't serve logs right now. Both come from chain state.
+          const ev = await retry(() => client.getContractEvents({ address: machine.address, abi: lycheeMachineAbi, eventName: "PullSettled", args: { pullId: pull.pullId }, fromBlock }), 4)
+            .then((l) => l[0])
+            .catch(() => undefined);
+          const reward = ev ? machine.rewards.find((r) => r.token.toLowerCase() === ev.args.token!.toLowerCase()) : machine.rewards.find((r) => BigInt(r.id) === p[8]);
+          if (!reward && !ev) {
+            setActivePull(null);
+            setError("Your pull settled onchain. See Activity or Portfolio for the reward.");
+            setPhase("error");
+            return;
+          }
           const res: PaidResult = {
             id: `pull-${pull.pullId}`,
             pullId: pull.pullId,
-            rarity: RARITIES[Number(ev.args.rarity)] ?? "common",
-            token: ev.args.token!,
+            rarity: RARITIES[Number(ev ? ev.args.rarity : p[2])] ?? "common",
+            token: (ev?.args.token ?? reward!.token) as Address,
             symbol: reward?.symbol ?? "?",
             name: reward?.name ?? "Unknown token",
-            amount: ev.args.amount!,
+            amount: ev?.args.amount ?? reward!.amountPerPull,
             decimals: reward?.decimals ?? 18,
             requestTx: reqTx,
-            settleTx: ev.transactionHash!,
+            settleTx: ev?.transactionHash ?? undefined,
           };
           // Outcome is final onchain before any animation plays.
           setResult(res);
@@ -281,6 +323,7 @@ export function usePaidMachine() {
     setResult(null);
     setClaim(null);
     setPhase("signing");
+    let sent = false;
     try {
       const seed = randomSeed();
       const hash = await writeContractAsync({
@@ -292,16 +335,27 @@ export function usePaidMachine() {
         chainId: activeChain.id,
         gas: await gasWithMargin("pull", [seed], machine.price),
       });
+      sent = true;
       setRequestTx(hash);
       setPhase("submitted");
-      const receipt = await client.waitForTransactionReceipt({ hash, timeout: 120_000 });
+      // From here the pull is onchain: RPC hiccups mean "keep waiting", never "failed".
+      const receipt = await waitForReceipt(client, hash, () => run === runRef.current);
+      if (run !== runRef.current) return;
+      if (!receipt) {
+        setError(SENT_NOT_CONFIRMED);
+        setPhase("error");
+        return;
+      }
       if (receipt.status !== "success") throw new Error("The pull transaction reverted. Nothing was charged except network gas.");
-      const logs = await client.getContractEvents({ address: machine.address, abi: lycheeMachineAbi, eventName: "PullRequested", blockHash: receipt.blockHash });
-      const mine = logs.find((l) => l.transactionHash === hash);
+      // The pull id is in the receipt's own logs — no extra RPC call needed.
+      const mine = parseEventLogs({ abi: lycheeMachineAbi, eventName: "PullRequested", logs: receipt.logs }).find(
+        (l) => l.address.toLowerCase() === machine.address.toLowerCase(),
+      );
       if (!mine) throw new Error("Pull confirmed, but its event was not found. Check Activity.");
       setSession((s) => ({ pulls: s.pulls + 1, spent: s.spent + machine.price }));
-      const block = await client.getBlock({ blockHash: receipt.blockHash });
-      const requestedAt = Number(block.timestamp) * 1000;
+      const requestedAt = await retry(() => client.getBlock({ blockHash: receipt.blockHash }), 3)
+        .then((b) => Number(b.timestamp) * 1000)
+        .catch(() => Date.now());
       await awaitSettlement(
         { pullId: mine.args.pullId!, requestedAt, refundableAt: requestedAt + machine.settlementTimeout * 1000, paid: machine.price },
         receipt.blockNumber,
@@ -310,7 +364,9 @@ export function usePaidMachine() {
       );
     } catch (e) {
       if (run !== runRef.current) return;
-      setError(friendlyWalletError(e));
+      // A read failing after the wallet sent the pull is not a failed pull.
+      const rpcHiccup = sent && /RPC Request failed|HTTP request failed|rate limit|429|timed? ?out/i.test(String((e as { shortMessage?: string; message?: string })?.shortMessage ?? (e as Error)?.message));
+      setError(rpcHiccup ? SENT_NOT_CONFIRMED : friendlyWalletError(e));
       setPhase("error");
     } finally {
       onchain.refetch();
@@ -341,7 +397,7 @@ export function usePaidMachine() {
       setError(null);
       try {
         const hash = await writeContractAsync({ address: machine.address, abi: lycheeMachineAbi, functionName: "refund", args: [pullId], chainId: activeChain.id, gas: await gasWithMargin("refund", [pullId]) });
-        await client.waitForTransactionReceipt({ hash });
+        if (!(await waitForReceipt(client, hash, () => true))) throw new Error("Refund sent but not confirmed yet. Check your wallet before trying again.");
         setActivePull(null);
         setPhase("idle");
       } catch (e) {
@@ -361,7 +417,11 @@ export function usePaidMachine() {
       try {
         const hash = await writeContractAsync({ address: machine.address, abi: lycheeMachineAbi, functionName: "claim", args: [token], chainId: activeChain.id, gas: await gasWithMargin("claim", [token]) });
         setClaim({ token, state: "pending", tx: hash });
-        const r = await client.waitForTransactionReceipt({ hash });
+        const r = await waitForReceipt(client, hash, () => true);
+        if (!r) {
+          setClaim({ token, state: "error", tx: hash, error: "Claim sent but not confirmed yet. Check your wallet before claiming again." });
+          return;
+        }
         setClaim({ token, state: r.status === "success" ? "done" : "error", tx: hash, error: r.status === "success" ? undefined : "Claim reverted." });
       } catch (e) {
         setClaim({ token, state: "error", error: friendlyWalletError(e) });

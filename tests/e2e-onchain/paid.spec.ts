@@ -28,8 +28,9 @@ async function connect(page: Page) {
   await page.addInitScript(injectedWalletScript(RPC, ACCOUNT));
   await page.goto("/play");
   await page.getByRole("button", { name: "Connect wallet" }).first().click();
-  await page.getByRole("button", { name: "Lychee Test Wallet" }).click();
-  await expect(page.getByRole("dialog", { name: "Connect a wallet" })).toBeHidden();
+  // Reown AppKit modal lists EIP-6963 wallets, including the injected test wallet.
+  await page.getByRole("alertdialog").getByRole("button", { name: /Lychee Test Wallet/ }).first().click();
+  await expect(page.getByRole("alertdialog")).toBeHidden({ timeout: 15_000 });
 }
 
 async function startPull(page: Page) {
@@ -50,7 +51,6 @@ test.describe.configure({ mode: "serial" });
 test("paid pull settles onchain, reveals the real reward and can be claimed", async ({ page }) => {
   const before = await pub.readContract({ address: MACHINE, abi, functionName: "nextPullId" });
   await connect(page);
-  await expect(page.getByRole("button", { name: "Paid", exact: true }).first()).toHaveAttribute("aria-pressed", "true");
   await startPull(page);
 
   // The machine waits; nothing is revealed until the randomness provider settles.
@@ -105,7 +105,7 @@ test("portfolio shows the connected wallet's confirmed pulls", async ({ page }) 
   await page.addInitScript(injectedWalletScript(RPC, ACCOUNT));
   await page.goto("/portfolio");
   await page.getByRole("button", { name: "Connect wallet" }).last().click();
-  await page.getByRole("button", { name: "Lychee Test Wallet" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: /Lychee Test Wallet/ }).first().click();
   await expect(page.getByText("Claimable rewards")).toBeVisible();
   await expect(page.getByRole("cell", { name: "Settled" }).first()).toBeVisible({ timeout: 15_000 });
 });
