@@ -3,7 +3,7 @@
 import { ArrowUpRight, Check, Copy } from "lucide-react";
 import { useState } from "react";
 import { LYCHEE_TOKEN } from "@/config/site";
-import { cn, shortAddress } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 const TICKER = `$${LYCHEE_TOKEN.symbol}`;
 
@@ -18,34 +18,36 @@ function useCopy() {
   return { copied, copy };
 }
 
-/** Compact $LYCHEE contract chip for the header: ticker, short CA (when there's room), copy, buy. */
-export function TokenChip({ className }: { className?: string }) {
+/** Hero banner: the full $LYCHEE contract address, large enough to read, with copy and buy. */
+export function TokenBanner({ className }: { className?: string }) {
   const { copied, copy } = useCopy();
   return (
-    <div className={cn("flex h-8 items-stretch border border-line-2 bg-bg-1 text-[12px]", className)} style={{ borderRadius: 2 }}>
+    <div className={cn("border border-gold/30 bg-bg/60 p-4 backdrop-blur-sm sm:p-5", className)} style={{ borderRadius: 2 }}>
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="eyebrow text-fg-1">
+          <span className="text-crimson">{TICKER}</span> · Contract address
+        </span>
+        <span className="num text-[11px] text-fg-2">Elysium</span>
+      </div>
       <button
         type="button"
         onClick={copy}
-        title={`Copy ${TICKER} contract address ${LYCHEE_TOKEN.address}`}
-        aria-label={copied ? "Contract address copied" : `Copy ${TICKER} contract address`}
-        className="flex items-center gap-2 px-2.5 text-fg-1 transition-colors hover:bg-bg-2 hover:text-fg"
+        title="Copy contract address"
+        className="num mt-3 flex min-h-11 w-full items-center gap-3 border border-line-2 bg-bg-1 px-3.5 py-2 text-left text-[13px] text-fg transition-colors hover:border-fg-3 sm:text-[14px]"
+        style={{ borderRadius: 2 }}
       >
-        <span className="num font-medium text-crimson">{TICKER}</span>
-        <span className="num hidden text-fg-2 md:inline lg:hidden xl:inline">CA {shortAddress(LYCHEE_TOKEN.address, 6, 4)}</span>
-        {copied ? <Check size={13} className="text-up" aria-hidden /> : <Copy size={13} className="text-fg-3" aria-hidden />}
+        <span className="min-w-0 flex-1 break-all">{LYCHEE_TOKEN.address}</span>
+        <span className="flex shrink-0 items-center gap-1.5 text-[11.5px] text-fg-2">
+          {copied ? <Check size={15} className="text-up" aria-hidden /> : <Copy size={15} aria-hidden />}
+          <span className="hidden sm:inline">{copied ? "Copied" : "Copy"}</span>
+        </span>
       </button>
-      <a
-        href={LYCHEE_TOKEN.buyUrl}
-        target="_blank"
-        rel="noreferrer"
-        className="flex items-center gap-1 border-l border-line-2 px-2.5 font-medium text-fg transition-colors hover:bg-bg-2"
-        aria-label={`Buy ${TICKER} on Montra (opens in a new tab)`}
-      >
-        Buy
-        <ArrowUpRight size={12} aria-hidden />
+      <a href={LYCHEE_TOKEN.buyUrl} target="_blank" rel="noreferrer" className="btn btn-primary mt-2.5 min-h-11 w-full justify-center sm:w-auto">
+        Buy {TICKER} on Montra
+        <ArrowUpRight size={14} aria-hidden />
       </a>
       <span className="sr-only" aria-live="polite">
-        {copied ? "Copied" : ""}
+        {copied ? "Contract address copied" : ""}
       </span>
     </div>
   );

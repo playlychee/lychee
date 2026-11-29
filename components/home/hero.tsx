@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Art } from "@/components/lychee/art";
+import { TokenBanner } from "@/components/lychee/token-ca";
 import { HeroMachine } from "./hero-machine";
 
 export function Hero() {
@@ -36,6 +37,7 @@ export function Hero() {
               Explore the reward pool
             </Link>
           </div>
+          <TokenBanner className="mt-8 max-w-[600px]" />
           <Link href="#how-it-works" className="mt-6 inline-flex items-center gap-1.5 text-[13.5px] text-fg-1 transition-colors hover:text-fg">
             How Lychee works <ArrowRight size={13} aria-hidden />
           </Link>
