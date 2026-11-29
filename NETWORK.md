@@ -19,6 +19,7 @@ Lychee targets **Elysium**, Kinetiq's Arbitrum Orbit L2 for the Hyperliquid ecos
 | Explorer tx page | `https://elysium.kinetiq.xyz/tx/<hash>` | **Pattern assumed** (Blockscout-standard). Pages sit behind a bot check and could not be fetched. Configurable via `explorerTxPath` |
 | Explorer API | `https://elysium.kinetiq.xyz/api` (Etherscan-style) | Verified live (`gettxreceiptstatus`) |
 | Bridge | `https://elysium.kinetiq.xyz/bridge` | Verified (official nav) |
+| Lychee token (LYCHEE) | `0x4d853f4434ff5177de363413e3723dcd3ec4e8db` | Supplied by the project owner 2026-11-29; verified onchain (`name` Lychee, `symbol` LYCHEE, 18 decimals). Buy page `https://montramarkets.xyz/token/<addr>` resolves |
 | Blocks | ~100 ms; receipts ~300 ms | Verified (docs) |
 | Batches to HyperEVM | ~every 15 min; `finalized` trails `latest` by up to ~15 min | Verified (docs + live) |
 | Withdrawals to HyperEVM | ~24 h challenge period | Verified (Kinetiq docs) |

@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { ConnectButton } from "@/components/wallet/connect-button";
 import { NetworkStatus } from "@/components/wallet/network-status";
 import { Wordmark } from "./logo";
+import { TokenChip, TokenPanel } from "./token-ca";
 import { XIcon } from "./x-icon";
 
 function isActive(pathname: string, href: string) {
@@ -53,7 +54,9 @@ export function SiteHeader() {
               <XIcon size={14} />
             </a>
           )}
-          <NetworkStatus className="hidden md:inline-flex" />
+          <TokenChip className="hidden md:flex" />
+          {/* Network badge yields to the token chip where the desktop nav needs the room. */}
+          <NetworkStatus className="hidden md:inline-flex lg:hidden xl:inline-flex" />
           <ConnectButton />
           <Dialog.Root open={open} onOpenChange={setOpen}>
             <Dialog.Trigger className="btn btn-secondary btn-sm px-2.5 lg:hidden" aria-label="Open menu">
@@ -86,7 +89,10 @@ export function SiteHeader() {
                     </Link>
                   ))}
                 </nav>
-                <div className="mt-5 flex items-center gap-2 px-4">
+                <div className="mt-5 px-4">
+                  <TokenPanel />
+                </div>
+                <div className="mt-4 flex items-center gap-2 px-4">
                   <NetworkStatus />
                 </div>
               </Dialog.Content>

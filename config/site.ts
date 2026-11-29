@@ -28,6 +28,17 @@ export const EXTERNAL = {
   montraToken: (addr: string) => `https://montramarkets.xyz/token/${addr}`,
 } as const;
 
+/**
+ * The Lychee token. Verified onchain 2026-11-29 (Elysium 99901): name "Lychee", symbol "LYCHEE",
+ * 18 decimals; its Montra token page resolves. Address supplied by the project owner (NETWORK.md).
+ */
+export const LYCHEE_TOKEN = {
+  symbol: "LYCHEE",
+  name: "Lychee",
+  address: "0x4d853f4434ff5177de363413e3723dcd3ec4e8db",
+  buyUrl: EXTERNAL.montraToken("0x4d853f4434ff5177de363413e3723dcd3ec4e8db"),
+} as const;
+
 export const FOOTER = [
   {
     title: "Lychee",

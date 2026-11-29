@@ -4,6 +4,7 @@ import { FOOTER, SITE } from "@/config/site";
 import { ACTIVE_NETWORK } from "@/config/network";
 import { Art } from "./art";
 import { Wordmark } from "./logo";
+import { TokenPanel } from "./token-ca";
 import { XIcon } from "./x-icon";
 
 export function SiteFooter() {
@@ -29,6 +30,7 @@ export function SiteFooter() {
                 <XIcon size={13} /> Follow on X
               </a>
             )}
+            <TokenPanel className="mt-6 max-w-[340px]" />
           </div>
           {FOOTER.map((col) => (
             <div key={col.title}>
