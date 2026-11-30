@@ -102,6 +102,23 @@ Configuration comes from the service's variables instead of `~/.lychee/keeper.en
 3. Variables → Raw Editor: paste the file, plus `KEEPER_DRY_RUN=1` for the first boot. Logs should show `DRY RUN`, `revealer started … remaining`, `restock started` and a `restock run`.
 4. Stop any other keeper (a second copy would double-buy), remove `KEEPER_DRY_RUN`, and let it redeploy.
 
+#### Restock budget — players pay for restocking
+
+The restock service spends only **what players paid for pulls** (proceeds it sweeps from the machine) plus **`SUBSIDY_HYPE`** of the operator's own HYPE (default 0.3, the ops wallet's balance above the reserve on 2026-11-30). The running total lives in `RESTOCK_STATE_FILE` (`/data` volume) as `credit` = subsidy + swept proceeds − HYPE spent, and every `restock run` log line shows it under `budget`. When credit runs out the service waits for more pulls; it never dips further into the operator's money. Raising `SUBSIDY_HYPE` adds only the difference.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SUBSIDY_HYPE` | 0.3 | Most of the operator's own HYPE restocking may ever use |
+| `MAX_SPEND_PER_RUN_HYPE` / `MAX_SPEND_PER_DAY_HYPE` | 0.15 / 0.5 | Rate limits on top of the credit |
+| `RESERVE_HYPE` | 0.05 | Always kept for reveal and restock gas |
+| `TIER_VALUE_PULLS` | 5.4,1.35,0.48 | Target capsule value per tier (legendary, rare, common) in pulls; ≈ 94% average payout at 5% / 25% / 70% odds |
+| `MAX_CAPSULE_COST_X` | 2 | A capsule worth more than this × its tier value isn't bought; the listing needs resizing |
+| `MAX_PREMIUM_BPS` | 1500 | Max quote premium over the reference price (Montra API, else Dexscreener) |
+
+Tokens quoted in KNTQ (MONTRA, BLOB, Melyon) are bought HYPE → WHYPE → KNTQ → token through the KNTQ/WHYPE pool allowlisted in `services/restock/pools.mjs`.
+
+**Resizing capsules.** Prices drift, and a capsule's token amount is fixed per listing. `pnpm rewards:plan` shows each capsule's value against its tier; `--write` re-sizes any outside 0.5×–2× to the tier value (in `config/tokens.ts` and `rewards.json`). `pnpm rewards:sync` then applies `rewards.json` onchain with the deployer key: new listings, and resized ones re-listed (old capsules return to the ops wallet and are re-deposited by the keeper). It simulates and shows the plan first, and asks before broadcasting.
+
 Whoever can read these variables can sign as the ops wallet and predict outcomes: keep 2FA on the Railway account and limit who has access. If the keeper is down, pulls stay pending and players can refund after `settlementTimeout` (1 hour).
 
 ## 4. Regenerating assets

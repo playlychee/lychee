@@ -47,18 +47,18 @@ export const TOP15: RegistryToken[] = [
   // Rare
   { address: "0x32193afd14c53f12c45a4c04eca9f7ba98e3ec71", symbol: "EACCAT", name: "eaccat", decimals: 18, quote: "HYPE", rarity: "rare", quantity: 690, verified: v },
   { address: "0x547a2a9c5af6e4372ead794e80eaf3f42dbbaaac", symbol: "BLOB", name: "Blob", decimals: 18, quote: "KNTQ", rarity: "rare", quantity: 750, verified: v },
-  { address: "0xe2b8bcb648a842127efe2a5a773b2628c11f0a2b", symbol: "TOKOS", name: "Tokos Rates", decimals: 18, quote: "HYPE", rarity: "rare", quantity: 1_200, verified: v },
+  { address: "0xe2b8bcb648a842127efe2a5a773b2628c11f0a2b", symbol: "TOKOS", name: "Tokos Rates", decimals: 18, quote: "HYPE", rarity: "rare", quantity: 2_900, verified: v },
   { address: "0xe9c952cd198ff412113a465d34ff2c233f6f4ca1", symbol: "NUM", name: "Numpay", decimals: 18, quote: "HYPE", rarity: "rare", quantity: 1_200, verified: v },
   // Common
   { address: "0xd662d66ec991a3eae4ecbda34327264c53d4cf38", symbol: "CHAMELEON", name: "CHAMELEON", decimals: 18, quote: "HYPE", rarity: "common", quantity: 540, verified: v },
   { address: "0xc6333959d096f151dee397ac56c9259a1127b870", symbol: "TAIL", name: "TAIL", decimals: 18, quote: "HYPE", rarity: "common", quantity: 680, verified: v },
-  { address: "0x6d1523348ad84210ee51d08676618ff5dd2b2819", symbol: "UNSEEN", name: "unseen", decimals: 18, quote: "HYPE", rarity: "common", quantity: 790, verified: v },
-  { address: "0x5ebd8efb0ff0387702365ec0baccda20621f54eb", symbol: "YTR", name: "Yutori", decimals: 18, quote: "HYPE", rarity: "common", quantity: 800, verified: v },
+  { address: "0x6d1523348ad84210ee51d08676618ff5dd2b2819", symbol: "UNSEEN", name: "unseen", decimals: 18, quote: "HYPE", rarity: "common", quantity: 150, verified: v },
+  { address: "0x5ebd8efb0ff0387702365ec0baccda20621f54eb", symbol: "YTR", name: "Yutori", decimals: 18, quote: "HYPE", rarity: "common", quantity: 360, verified: v },
   { address: "0x892723bf41f2e1af70adb1ff19036810888473a3", symbol: "PANTHEON", name: "Pantheon", decimals: 18, quote: "HYPE", rarity: "common", quantity: 890, verified: v },
   { address: "0xc6673922b09570711675873f9dbd3b389117163b", symbol: "JELLY", name: "Jellysium", decimals: 18, quote: "HYPE", rarity: "common", quantity: 930, verified: v },
   { address: "0x74f811f35134d73221e5491135e4c8f963316953", symbol: "AGI", name: "Agorian", decimals: 18, quote: "HYPE", rarity: "common", quantity: 1_100, verified: v },
   { address: "0x236feecd909ff562e775318c77781f4946c33b3b", symbol: "TESTICLES", name: "TESTICLES", decimals: 18, quote: "HYPE", rarity: "common", quantity: 1_400_000, verified: v },
-  { address: "0x13d3fdfb6ff58c79bc8821ab9a7700b78a319373", symbol: "KLASH", name: "Klash", decimals: 18, quote: "HYPE", rarity: "common", quantity: 1_600, verified: v },
+  { address: "0x13d3fdfb6ff58c79bc8821ab9a7700b78a319373", symbol: "KLASH", name: "Klash", decimals: 18, quote: "HYPE", rarity: "common", quantity: 5_900, verified: v },
 ];
 
 /**

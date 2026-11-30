@@ -22,17 +22,19 @@ The owner's rule: the gacha holds Montra's top 15, plus tokens the owner adds de
 | 2 | LiquidV | LiquidV | `0xd12609ddb1cd18280c7c14fb2cb5091cfea37f2d` | 18 | HYPE | Legendary | 1,000 | 1 |
 | 3 | EACCAT | eaccat | `0x32193afd14c53f12c45a4c04eca9f7ba98e3ec71` | 18 | HYPE | Rare | 690 | 2 |
 | 4 | BLOB | Blob | `0x547a2a9c5af6e4372ead794e80eaf3f42dbbaaac` | 18 | KNTQ | Rare | 750 | 2 |
-| 5 | TOKOS | Tokos Rates | `0xe2b8bcb648a842127efe2a5a773b2628c11f0a2b` | 18 | HYPE | Rare | 1,200 | 2 |
+| 5 | TOKOS | Tokos Rates | `0xe2b8bcb648a842127efe2a5a773b2628c11f0a2b` | 18 | HYPE | Rare | 2,900 ¹ | 2 |
 | 6 | NUM | Numpay | `0xe9c952cd198ff412113a465d34ff2c233f6f4ca1` | 18 | HYPE | Rare | 1,200 | 2 |
 | 7 | CHAMELEON | CHAMELEON | `0xd662d66ec991a3eae4ecbda34327264c53d4cf38` | 18 | HYPE | Common | 540 | 3 |
 | 8 | TAIL | TAIL | `0xc6333959d096f151dee397ac56c9259a1127b870` | 18 | HYPE | Common | 680 | 3 |
-| 9 | UNSEEN | unseen | `0x6d1523348ad84210ee51d08676618ff5dd2b2819` | 18 | HYPE | Common | 790 | 3 |
-| 10 | YTR | Yutori | `0x5ebd8efb0ff0387702365ec0baccda20621f54eb` | 18 | HYPE | Common | 800 | 3 |
+| 9 | UNSEEN | unseen | `0x6d1523348ad84210ee51d08676618ff5dd2b2819` | 18 | HYPE | Common | 150 ¹ | 3 |
+| 10 | YTR | Yutori | `0x5ebd8efb0ff0387702365ec0baccda20621f54eb` | 18 | HYPE | Common | 360 ¹ | 3 |
 | 11 | PANTHEON | Pantheon | `0x892723bf41f2e1af70adb1ff19036810888473a3` | 18 | HYPE | Common | 890 | 3 |
 | 12 | JELLY | Jellysium | `0xc6673922b09570711675873f9dbd3b389117163b` | 18 | HYPE | Common | 930 | 3 |
 | 13 | AGI | Agorian | `0x74f811f35134d73221e5491135e4c8f963316953` | 18 | HYPE | Common | 1,100 | 3 |
 | 14 | TESTICLES | TESTICLES | `0x236feecd909ff562e775318c77781f4946c33b3b` | 18 | HYPE | Common | 1,400,000 | 3 |
-| 15 | KLASH | Klash | `0x13d3fdfb6ff58c79bc8821ab9a7700b78a319373` | 18 | HYPE | Common | 1,600 | 3 |
+| 15 | KLASH | Klash | `0x13d3fdfb6ff58c79bc8821ab9a7700b78a319373` | 18 | HYPE | Common | 5,900 ¹ | 3 |
+
+¹ Re-sized 2026-12-01 with `pnpm rewards:plan --write` (was 1,200 / 790 / 800 / 1,600): their price had moved the capsule outside 0.5×–2× of its tier value. See DEPLOYMENT.md → *Resizing capsules*.
 
 ## Owner additions
 
@@ -45,13 +47,13 @@ Kept in `ADDITIONS` in `config/tokens.ts`; `pnpm sync:top15 --write` never touch
 **Melyon** is not a Montra launch. Its address comes from the Dexscreener pair the owner linked (`0xbb1184dc…6ac97`). Its only pool is Uniswap v4 against KNTQ, with a hook that is not in the Montra registry. Because of that:
 - the site takes its market data (price, image, 24h volume) from Dexscreener for that exact pair and links its market to Dexscreener;
 - the restock service buys it only through that pool, which is allowlisted in `services/restock/pools.mjs` (the key must hash to the pool id);
-- it needs KNTQ in the ops wallet, like MONTRA and BLOB. About 3.6 KNTQ buys its 3 capsules (fork rehearsal, 2026-11-30).
+- like MONTRA and BLOB it is bought with KNTQ, which the restock service buys with HYPE first (below). About 3.6 KNTQ buys its 3 capsules (fork rehearsal, 2026-11-30).
 
 1,800 per capsule ≈ $0.31 at $0.000171 (Dexscreener, 2026-11-30), the common tier's target. It moved +3,500% in the 24h before it was added, so its value per capsule may drift a long way; resize the listing if it does.
 
 ## KNTQ-quoted tokens
 
-MONTRA, BLOB and Melyon are quoted in KNTQ (`0xe45a355d9e9cad2ad85f2d03e3ee3102a036acf0`). There is no HYPE→KNTQ pool on Elysium, so automated restocking needs KNTQ in the ops wallet for those three. On a fork (2026-11-30), filling all three from empty took ≈ 37 KNTQ: MONTRA ≈ 25, BLOB ≈ 8.4, Melyon ≈ 3.6.
+MONTRA, BLOB and Melyon are quoted in KNTQ (`0xe45a355d9e9cad2ad85f2d03e3ee3102a036acf0`). The restock service buys them HYPE → WHYPE → KNTQ → token: the KNTQ/WHYPE Uniswap v4 pool (≈ $1.4M liquidity on 2026-11-30; NETWORK.md) is allowlisted in `services/restock/pools.mjs`. (An earlier note here said Elysium had no HYPE→KNTQ pool; that was wrong.) On a fork (2026-11-30), filling all three from empty took ≈ 37 KNTQ ≈ 0.13 HYPE: MONTRA ≈ 25, BLOB ≈ 8.4, Melyon ≈ 3.6.
 
 ## Verification status per check
 

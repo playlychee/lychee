@@ -29,7 +29,7 @@
       "token": "0x547a2a9c5af6e4372ead794e80eaf3f42dbbaaac"
     },
     {
-      "amountPerPull": "1200000000000000000000",
+      "amountPerPull": "2900000000000000000000",
       "capsules": 2,
       "rarity": 1,
       "symbol": "TOKOS",
@@ -57,14 +57,14 @@
       "token": "0xc6333959d096f151dee397ac56c9259a1127b870"
     },
     {
-      "amountPerPull": "790000000000000000000",
+      "amountPerPull": "150000000000000000000",
       "capsules": 3,
       "rarity": 0,
       "symbol": "UNSEEN",
       "token": "0x6d1523348ad84210ee51d08676618ff5dd2b2819"
     },
     {
-      "amountPerPull": "800000000000000000000",
+      "amountPerPull": "360000000000000000000",
       "capsules": 3,
       "rarity": 0,
       "symbol": "YTR",
@@ -99,7 +99,7 @@
       "token": "0x236feecd909ff562e775318c77781f4946c33b3b"
     },
     {
-      "amountPerPull": "1600000000000000000000",
+      "amountPerPull": "5900000000000000000000",
       "capsules": 3,
       "rarity": 0,
       "symbol": "KLASH",

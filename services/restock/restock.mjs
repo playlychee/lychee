@@ -2,29 +2,32 @@
 /**
  * Lychee auto-restock service.
  *
- * Keeps every listed reward topped up to its tier's target, paid for with pull proceeds and
- * the ops wallet's own HYPE, through Montra's LaunchRouter (one exact-input swap per token).
+ * Keeps every listed reward topped up to its tier's target, paid for with what players spend
+ * on pulls, plus at most SUBSIDY_HYPE of the operator's own money, through Montra's
+ * LaunchRouter.
  *
  * Each run:
- *   1. sweep settled-pull proceeds from the machine to this wallet (the fixed treasury)
- *   2. for every reward below its tier target, buy the missing tokens:
- *        quote → price-sanity check vs Montra's API → swap with a minimum output
+ *   1. sweep settled-pull proceeds from the machine to this wallet (the fixed treasury); every
+ *      swept wei is added to the restock credit
+ *   2. for every reward below its tier target (commons first, then rares, then legendaries),
+ *      buy the missing tokens: quote → checks → swap with a minimum output. Tokens quoted in
+ *      KNTQ are bought HYPE → WHYPE → KNTQ → token.
  *   3. deposit whole capsules with addInventory (exact-amount check onchain)
  *
  * Guard rails (all configurable, all enforced before any swap):
+ *   - credit: spends only what players paid (swept proceeds) plus SUBSIDY_HYPE, the operator's
+ *     budget. Persisted across restarts; raising SUBSIDY_HYPE adds the difference.
  *   - never spends below RESERVE_HYPE (gas money for reveals and restocks)
  *   - MAX_SPEND_PER_RUN_HYPE and MAX_SPEND_PER_DAY_HYPE (persisted across restarts)
  *   - SLIPPAGE_BPS minimum-output protection on every swap
- *   - skips a token whose quote is > MAX_PREMIUM_BPS above Montra's listed price
- *     (protects against thin or manipulated pools)
+ *   - reference price (Montra API, else Dexscreener; prices.mjs): no price → no buy; a quote
+ *     more than MAX_PREMIUM_BPS above it → no buy (thin or manipulated pools)
+ *   - capsule value: a capsule whose tokens are now worth more than MAX_CAPSULE_COST_X × its
+ *     tier's value is not bought (the token pumped; the listing needs resizing). Tier values
+ *     are TIER_VALUE_PULLS × the pull price.
  *   - only buys tokens already listed in the machine — it can't add new ones
+ *   - non-Montra pools and the KNTQ route are explicit allowlists (pools.mjs)
  *   - the key holds RESTOCKER_ROLE: it cannot withdraw inventory, change odds or move escrow
- *
- * KNTQ-quoted tokens (MONTRA, BLOB, Melyon) need KNTQ in this wallet — there is no HYPE→KNTQ
- * pool on Elysium. Without KNTQ they are skipped and reported.
- *
- * Tokens that aren't Montra launches (Melyon) are bought only through the pool allowlisted for
- * them in pools.mjs, via the same LaunchRouter.
  *
  * Flags: --once (one run, then exit) · --dry-run (quote and plan, send nothing)
  */
@@ -34,7 +37,8 @@ import { fileURLToPath } from "node:url";
 import { createPublicClient, createWalletClient, defineChain, erc20Abi, formatEther, formatUnits, http, parseEther, stringToHex, zeroAddress } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { decryptKeystore } from "../revealer/keystore.mjs";
-import { extraPool } from "./pools.mjs";
+import { KNTQ, WHYPE, extraPool, quoteRoute } from "./pools.mjs";
+import { referencePrices } from "./prices.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const abi = (n) => JSON.parse(readFileSync(join(here, "abis", `${n}.json`), "utf8"));
@@ -49,7 +53,9 @@ const machineAbi = [
   { type: "function", name: "addInventory", stateMutability: "nonpayable", inputs: [{ name: "rewardId", type: "uint256" }, { name: "capsules", type: "uint32" }], outputs: [] },
   { type: "function", name: "hasRole", stateMutability: "view", inputs: [{ type: "bytes32" }, { type: "address" }], outputs: [{ type: "bool" }] },
   { type: "function", name: "RESTOCKER_ROLE", stateMutability: "view", inputs: [], outputs: [{ type: "bytes32" }] },
+  { type: "function", name: "price", stateMutability: "view", inputs: [], outputs: [{ type: "uint96" }] },
 ];
+const wethAbi = [{ type: "function", name: "deposit", stateMutability: "payable", inputs: [], outputs: [] }];
 
 const args = new Set(process.argv.slice(2));
 const ONCE = args.has("--once");
@@ -77,26 +83,53 @@ function loadAccount() {
   return privateKeyToAccount(env("RESTOCK_PRIVATE_KEY"));
 }
 
-/** Daily spend ledger, persisted so a restart can't reset the cap. */
-function ledger(path) {
+/**
+ * Spend ledger, persisted so a restart can't reset it.
+ *   spentWei  — HYPE spent today (MAX_SPEND_PER_DAY_HYPE)
+ *   creditWei — what may still be spent: SUBSIDY_HYPE + swept proceeds − everything spent
+ */
+export function ledger(path, subsidyWei = 0n) {
   const today = new Date().toISOString().slice(0, 10);
-  let s = { day: today, spentWei: "0" };
+  let s = {};
   try {
     s = JSON.parse(readFileSync(path, "utf8"));
   } catch {}
-  if (s.day !== today) s = { day: today, spentWei: "0" };
+  if (s.day !== today) Object.assign(s, { day: today, spentWei: "0" });
+  if (s.creditWei === undefined) Object.assign(s, { creditWei: "0", subsidyWei: "0", earnedWei: "0", totalSpentWei: "0" });
+  const save = () => {
+    if (DRY) return;
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, JSON.stringify(s));
+  };
+  const bump = (k, w) => (s[k] = (BigInt(s[k]) + w).toString());
+  const delta = subsidyWei - BigInt(s.subsidyWei);
+  if (delta !== 0n) {
+    bump("creditWei", delta);
+    s.subsidyWei = subsidyWei.toString();
+  }
+  save();
   return {
     spent: () => BigInt(s.spentWei),
+    credit: () => BigInt(s.creditWei),
     add(w) {
-      s.spentWei = (BigInt(s.spentWei) + w).toString();
-      mkdirSync(dirname(path), { recursive: true });
-      writeFileSync(path, JSON.stringify(s));
+      bump("spentWei", w);
+      bump("totalSpentWei", w);
+      bump("creditWei", -w);
+      save();
     },
+    earn(w) {
+      bump("earnedWei", w);
+      bump("creditWei", w);
+      save();
+    },
+    view: () => ({ credit: formatEther(BigInt(s.creditWei)), subsidy: formatEther(BigInt(s.subsidyWei)), earned: formatEther(BigInt(s.earnedWei)), spentTotal: formatEther(BigInt(s.totalSpentWei)), spentToday: formatEther(BigInt(s.spentWei)) }),
   };
 }
 
+const min = (...xs) => xs.reduce((a, b) => (a < b ? a : b));
+
 export async function runOnce(ctx) {
-  const { pub, wallet, me, machine, cfg, book, lens, router, apiPrices } = ctx;
+  const { pub, wallet, me, machine, cfg, book, lens, router } = ctx;
   const gasPad = (g) => (g * 13n) / 10n;
   const send = async (req, label) => {
     const gas = gasPad(await pub.estimateContractGas({ ...req, account: me }));
@@ -112,27 +145,30 @@ export async function runOnce(ctx) {
     }
     return hash;
   };
-  const summary = { swept: 0n, bought: [], deposited: [], skipped: [] };
+  const summary = { swept: 0n, bought: [], deposited: [], skipped: [], resize: [] };
 
-  // 1. proceeds → this wallet
-  const [proceeds, treasury] = await Promise.all([
+  // 1. proceeds → this wallet → credit
+  const [proceeds, treasury, pullPrice] = await Promise.all([
     pub.readContract({ address: machine, abi: machineAbi, functionName: "proceeds" }),
     pub.readContract({ address: machine, abi: machineAbi, functionName: "treasury" }),
+    pub.readContract({ address: machine, abi: machineAbi, functionName: "price" }),
   ]);
   if (proceeds > 0n && treasury.toLowerCase() === me.toLowerCase() && !DRY) {
     await send({ address: machine, abi: machineAbi, functionName: "sweepProceeds", args: [proceeds] }, "sweep");
+    book.earn(proceeds);
     summary.swept = proceeds;
   }
 
-  // 2. what is missing
+  // 2. what is missing, and what may be spent
   const rewards = await pub.readContract({ address: machine, abi: machineAbi, functionName: "getRewards" });
-  let budget = (await pub.getBalance({ address: me })) - cfg.reserve;
-  const runCap = cfg.maxPerRun;
-  const dayLeft = cfg.maxPerDay - book.spent();
-  let spendable = [budget, runCap, dayLeft].reduce((a, b) => (a < b ? a : b));
+  const ref = ctx.ref ?? (await referencePrices(ctx.api, [...new Set([...rewards.map((r) => r.token), KNTQ])]));
+  summary.prices = ref.sources;
+  let spendable = min((await pub.getBalance({ address: me })) - cfg.reserve, cfg.maxPerRun, cfg.maxPerDay - book.spent(), book.credit());
   if (spendable < 0n) spendable = 0n;
+  const pullHype = Number(formatEther(pullPrice));
 
-  for (const [id, w] of rewards.entries()) {
+  const order = [...rewards.entries()].sort((a, b) => a[1].rarity - b[1].rarity || a[0] - b[0]);
+  for (const [id, w] of order) {
     try {
       await restockOne(id, w);
     } catch (e) {
@@ -141,19 +177,49 @@ export async function runOnce(ctx) {
   }
   return summary;
 
+  /** Size an exact-input swap so it returns at least `want`: probe, scale, re-quote. */
+  async function size(key, zeroForOne, want, probe) {
+    const quote = async (amountIn) => (await pub.simulateContract({ address: router, abi: routerAbi, functionName: "quoteExactIn", args: [key, zeroForOne, amountIn], account: me })).result;
+    const out0 = await quote(probe);
+    if (out0 === 0n) return null;
+    let amountIn = (probe * want * 1030n) / (out0 * 1000n) + 1n;
+    let out = await quote(amountIn);
+    for (let k = 0; k < 3 && out < want; k++) {
+      amountIn = (amountIn * want * 1020n) / (out * 1000n) + 1n;
+      out = await quote(amountIn);
+    }
+    return out >= want ? { amountIn, out } : null;
+  }
+
   async function restockOne(id, w) {
     if (!w.active) return;
     const tier = TIERS[w.rarity];
-    const target = cfg.targets[tier];
-    const deficit = target - Number(w.capsules);
+    const deficit = cfg.targets[tier] - Number(w.capsules);
     if (deficit <= 0) return;
-    const sym = await pub.readContract({ address: w.token, abi: erc20Abi, functionName: "symbol" }).catch(() => w.token);
+    const [sym, decimals] = await Promise.all([
+      pub.readContract({ address: w.token, abi: erc20Abi, functionName: "symbol" }).catch(() => w.token),
+      pub.readContract({ address: w.token, abi: erc20Abi, functionName: "decimals" }),
+    ]);
     const need = w.amountPerPull * BigInt(deficit);
     let have = await pub.readContract({ address: w.token, abi: erc20Abi, functionName: "balanceOf", args: [me] });
 
     if (have < need) {
-      // Montra launches: pool from LaunchLens, hook checked against the Montra registry.
-      // Anything else: only an explicitly allowlisted pool (pools.mjs).
+      const px = ref.prices.get(w.token.toLowerCase());
+      if (!px || !ref.hypeUsd) {
+        summary.skipped.push({ sym, why: "no reference price (Montra API and Dexscreener both unavailable for it)" });
+        return;
+      }
+      // capsule value vs its tier: a pumped token isn't bought at a loss to the machine
+      const capsuleHype = (Number(formatUnits(w.amountPerPull, decimals)) * px) / ref.hypeUsd;
+      const tierHype = pullHype * cfg.tierValuePulls[tier];
+      if (capsuleHype > tierHype * cfg.maxCapsuleCostX) {
+        summary.resize.push({ sym, rewardId: id, tier, capsuleHype: capsuleHype.toFixed(5), tierHype: tierHype.toFixed(5), suggestedPerCapsule: Math.round((tierHype * ref.hypeUsd) / px) });
+        summary.skipped.push({ sym, why: `capsule now worth ${capsuleHype.toFixed(4)} HYPE, over ${cfg.maxCapsuleCostX}× the ${tier} value (${tierHype.toFixed(4)}); listing needs resizing` });
+        return;
+      }
+      if (capsuleHype < tierHype / cfg.maxCapsuleCostX) summary.resize.push({ sym, rewardId: id, tier, capsuleHype: capsuleHype.toFixed(5), tierHype: tierHype.toFixed(5), suggestedPerCapsule: Math.round((tierHype * ref.hypeUsd) / px) });
+
+      // the token's pool: Montra launch via LaunchLens + registry hook check, else the allowlist
       let key, zeroForOne, quoteToken;
       const extra = extraPool(w.token);
       if (extra) {
@@ -171,73 +237,83 @@ export async function runOnce(ctx) {
       }
       const native = quoteToken === zeroAddress;
       const missing = need - have;
+      const fairHype = (Number(formatUnits(missing, decimals)) * px) / ref.hypeUsd;
+      const tooDear = (paying) => paying > fairHype * (1 + cfg.maxPremiumBps / 10_000);
 
-      // size the input: probe, scale, re-quote (the quote is exactly what the swap pays)
-      const quote = async (amountIn) => (await pub.simulateContract({ address: router, abi: routerAbi, functionName: "quoteExactIn", args: [key, zeroForOne, amountIn], account: me })).result;
-      const probe = native ? parseEther("0.001") : 10n ** 16n;
-      const out0 = await quote(probe);
-      if (out0 === 0n) {
-        summary.skipped.push({ sym, why: "pool returned no output" });
-        return;
-      }
-      let amountIn = (probe * missing * 1030n) / (out0 * 1000n) + 1n;
-      let out = await quote(amountIn);
-      for (let k = 0; k < 3 && out < missing; k++) {
-        amountIn = (amountIn * missing * 1020n) / (out * 1000n) + 1n;
-        out = await quote(amountIn);
-      }
-      if (out < missing) {
+      const leg = await size(key, zeroForOne, missing, native ? parseEther("0.001") : 10n ** 16n);
+      if (!leg) {
         summary.skipped.push({ sym, why: "could not size the swap" });
         return;
       }
 
+      // HYPE needed: the swap itself, or WHYPE → quote for whatever quote the wallet lacks
+      let hypeIn = 0n;
+      let quoteLeg = null;
       if (native) {
-        // price sanity vs Montra's listed price
-        const px = apiPrices.get(w.token.toLowerCase());
-        if (px && cfg.hypeUsd) {
-          const fair = (Number(formatUnits(missing, 18)) * px) / cfg.hypeUsd;
-          const paying = Number(formatEther(amountIn));
-          if (paying > fair * (1 + cfg.maxPremiumBps / 10_000)) {
-            summary.skipped.push({ sym, why: `quote ${paying.toFixed(6)} HYPE is above ${(fair * (1 + cfg.maxPremiumBps / 10_000)).toFixed(6)} (listed price + premium)` });
-            return;
-          }
-        }
-        if (amountIn > spendable) {
-          summary.skipped.push({ sym, why: `budget: needs ${formatEther(amountIn)} HYPE, ${formatEther(spendable)} available this run` });
+        hypeIn = leg.amountIn;
+        if (tooDear(Number(formatEther(hypeIn)))) {
+          summary.skipped.push({ sym, why: `quote ${formatEther(hypeIn)} HYPE is over the reference price ${fairHype.toFixed(6)} + ${cfg.maxPremiumBps / 100}%` });
           return;
         }
       } else {
-        const bal = await pub.readContract({ address: quoteToken, abi: erc20Abi, functionName: "balanceOf", args: [me] });
-        if (bal < amountIn) {
-          summary.skipped.push({ sym, why: `needs ${formatUnits(amountIn, 18)} of quote ${quoteToken} (KNTQ) in the wallet` });
+        const route = quoteRoute(quoteToken);
+        const qPx = ref.prices.get(quoteToken.toLowerCase());
+        if (!route || !qPx) {
+          summary.skipped.push({ sym, why: `no HYPE route or reference price for quote ${quoteToken}` });
           return;
         }
+        if (tooDear((Number(formatUnits(leg.amountIn, 18)) * qPx) / ref.hypeUsd)) {
+          summary.skipped.push({ sym, why: `quote ${formatUnits(leg.amountIn, 18)} KNTQ is over the reference price + ${cfg.maxPremiumBps / 100}%` });
+          return;
+        }
+        const qHave = await pub.readContract({ address: quoteToken, abi: erc20Abi, functionName: "balanceOf", args: [me] });
+        if (qHave < leg.amountIn) {
+          const qMissing = leg.amountIn - qHave;
+          quoteLeg = await size(route.key, route.zeroForOne, qMissing, parseEther("0.001"));
+          if (!quoteLeg) {
+            summary.skipped.push({ sym, why: "could not size the HYPE → KNTQ swap" });
+            return;
+          }
+          hypeIn = quoteLeg.amountIn;
+          if (Number(formatEther(hypeIn)) > ((Number(formatUnits(qMissing, 18)) * qPx) / ref.hypeUsd) * (1 + cfg.maxPremiumBps / 10_000)) {
+            summary.skipped.push({ sym, why: `HYPE → KNTQ quote ${formatEther(hypeIn)} HYPE is over the reference price + ${cfg.maxPremiumBps / 100}%` });
+            return;
+          }
+        }
       }
-
-      const minOut = (out * BigInt(10_000 - cfg.slippageBps)) / 10_000n;
-      if (DRY) {
-        summary.bought.push({ sym, dryRun: true, amountIn: native ? `${formatEther(amountIn)} HYPE` : `${formatUnits(amountIn, 18)} KNTQ`, expected: formatUnits(out, 18) });
+      if (hypeIn > spendable) {
+        summary.skipped.push({ sym, why: `budget: needs ${formatEther(hypeIn)} HYPE, ${formatEther(spendable)} available (credit ${formatEther(book.credit())})` });
         return;
       }
+
+      const paid = native ? `${formatEther(hypeIn)} HYPE` : `${formatUnits(leg.amountIn, 18)} KNTQ${quoteLeg ? ` (bought with ${formatEther(hypeIn)} HYPE)` : " (held)"}`;
+      if (DRY) {
+        summary.bought.push({ sym, dryRun: true, paid, expected: formatUnits(leg.out, decimals) });
+        spendable -= hypeIn;
+        return;
+      }
+      const deadline = () => BigInt(Math.floor(Date.now() / 1000) + 300);
+      const minOut = (out) => (out * BigInt(10_000 - cfg.slippageBps)) / 10_000n;
+      if (quoteLeg) {
+        await send({ address: WHYPE, abi: wethAbi, functionName: "deposit", value: hypeIn }, "wrap HYPE");
+        spendable -= hypeIn;
+        book.add(hypeIn);
+        await send({ address: WHYPE, abi: erc20Abi, functionName: "approve", args: [router, hypeIn] }, "WHYPE approve");
+        await send({ address: router, abi: routerAbi, functionName: "swapExactIn", args: [{ key: quoteRoute(quoteToken).key, zeroForOne: quoteRoute(quoteToken).zeroForOne, amountIn: hypeIn, minAmountOut: minOut(quoteLeg.out), recipient: me, deadline: deadline() }] }, "HYPE → KNTQ swap");
+      }
       if (!native) {
-        await send({ address: quoteToken, abi: erc20Abi, functionName: "approve", args: [router, amountIn] }, `${sym} quote approve`);
+        await send({ address: quoteToken, abi: erc20Abi, functionName: "approve", args: [router, leg.amountIn] }, `${sym} quote approve`);
       }
       const tx = await send(
-        {
-          address: router,
-          abi: routerAbi,
-          functionName: "swapExactIn",
-          args: [{ key, zeroForOne, amountIn, minAmountOut: minOut, recipient: me, deadline: BigInt(Math.floor(Date.now() / 1000) + 300) }],
-          value: native ? amountIn : 0n,
-        },
+        { address: router, abi: routerAbi, functionName: "swapExactIn", args: [{ key, zeroForOne, amountIn: leg.amountIn, minAmountOut: minOut(leg.out), recipient: me, deadline: deadline() }], value: native ? leg.amountIn : 0n },
         `${sym} swap`,
       );
       if (native) {
-        spendable -= amountIn;
-        book.add(amountIn);
+        spendable -= hypeIn;
+        book.add(hypeIn);
       }
       have = await pub.readContract({ address: w.token, abi: erc20Abi, functionName: "balanceOf", args: [me] });
-      summary.bought.push({ sym, amountIn: native ? `${formatEther(amountIn)} HYPE` : `${formatUnits(amountIn, 18)} KNTQ`, received: formatUnits(have, 18), tx });
+      summary.bought.push({ sym, paid, received: formatUnits(have, decimals), tx });
     }
 
     // 3. deposit whole capsules
@@ -257,19 +333,22 @@ async function main() {
   const machine = env("MACHINE_ADDRESS");
   const api = env("MARKET_DATA_API_URL", "https://api.montramarkets.xyz");
   const [l, r, c] = env("TARGET_CAPSULES", "1,2,3").split(",").map(Number); // legendary,rare,common
+  const [vl, vr, vc] = env("TIER_VALUE_PULLS", "5.4,1.35,0.48").split(",").map(Number); // legendary,rare,common
   const cfg = {
     targets: { legendary: l, rare: r, common: c },
+    tierValuePulls: { legendary: vl, rare: vr, common: vc },
+    maxCapsuleCostX: Number(env("MAX_CAPSULE_COST_X", "2")),
     reserve: parseEther(env("RESERVE_HYPE", "0.05")),
     maxPerRun: parseEther(env("MAX_SPEND_PER_RUN_HYPE", "0.15")),
     maxPerDay: parseEther(env("MAX_SPEND_PER_DAY_HYPE", "0.5")),
+    subsidy: parseEther(env("SUBSIDY_HYPE", "0.3")),
     slippageBps: Number(env("SLIPPAGE_BPS", "300")),
     maxPremiumBps: Number(env("MAX_PREMIUM_BPS", "1500")),
-    hypeUsd: null,
   };
   const intervalMs = Number(env("INTERVAL_MS", "600000"));
   const stateFile = env("RESTOCK_STATE_FILE", `${process.env.HOME}/.lychee/restock-ledger.json`);
 
-  const chain = defineChain({ id: expected, name: `chain-${expected}`, nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 }, rpcUrls: { default: { http: [rpc] } } });
+  const chain = defineChain({ id: expected, name: "Elysium", nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 }, rpcUrls: { default: { http: [rpc] } } });
   const pub = createPublicClient({ chain, transport: http(rpc, { timeout: 30_000, retryCount: 3 }) });
   const id = await pub.getChainId();
   if (id !== expected) throw new Error(`RPC is on chain ${id}, expected ${expected}`);
@@ -283,28 +362,16 @@ async function main() {
   }
   const lens = await pub.readContract({ address: MONTRA_REGISTRY, abi: registryAbi, functionName: "get", args: [stringToHex("lens", { size: 32 })] });
   const router = await pub.readContract({ address: MONTRA_REGISTRY, abi: registryAbi, functionName: "get", args: [stringToHex("router", { size: 32 })] });
-  const book = ledger(stateFile);
-  log("info", "restock started", { chainId: id, machine, wallet: me, router, targets: cfg.targets, reserve: formatEther(cfg.reserve), maxPerRun: formatEther(cfg.maxPerRun), maxPerDay: formatEther(cfg.maxPerDay), slippageBps: cfg.slippageBps, dryRun: DRY });
+  const book = ledger(stateFile, cfg.subsidy);
+  log("info", "restock started", { chainId: id, machine, wallet: me, router, targets: cfg.targets, tierValuePulls: cfg.tierValuePulls, maxCapsuleCostX: cfg.maxCapsuleCostX, reserve: formatEther(cfg.reserve), maxPerRun: formatEther(cfg.maxPerRun), maxPerDay: formatEther(cfg.maxPerDay), budget: book.view(), slippageBps: cfg.slippageBps, dryRun: DRY });
 
   let stopping = false;
   for (const s of ["SIGINT", "SIGTERM"]) process.on(s, () => (stopping = true));
   while (!stopping) {
     try {
-      const apiPrices = new Map();
-      try {
-        const list = await (await fetch(`${api}/api/tokens?sort=mcap&limit=100`, { signal: AbortSignal.timeout(10_000) })).json();
-        for (const t of list.tokens) apiPrices.set(t.address.toLowerCase(), t.priceUsd);
-        const conf = await (await fetch(`${api}/api/config`, { signal: AbortSignal.timeout(10_000) })).json();
-        cfg.hypeUsd = conf.quotes.find((q) => q.symbol === "HYPE")?.usd ?? null;
-      } catch {
-        log("warn", "market data unavailable — price sanity check cannot run, skipping buys this round");
-        cfg.hypeUsd = null;
-      }
-      if (cfg.hypeUsd) {
-        const summary = await runOnce({ pub, wallet, me, machine, cfg, book, lens, router, apiPrices });
-        const bal = await pub.getBalance({ address: me });
-        log(summary.skipped.length ? "warn" : "info", "restock run", { ...summary, swept: formatEther(summary.swept), walletHype: formatEther(bal), spentToday: formatEther(book.spent()) });
-      }
+      const summary = await runOnce({ pub, wallet, me, machine, cfg, book, lens, router, api });
+      const bal = await pub.getBalance({ address: me });
+      log(summary.skipped.length ? "warn" : "info", "restock run", { ...summary, swept: formatEther(summary.swept), walletHype: formatEther(bal), budget: book.view() });
     } catch (e) {
       log("error", "restock run failed", { error: e.shortMessage ?? e.message });
       if (ONCE) process.exitCode = 1;

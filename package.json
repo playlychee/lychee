@@ -25,7 +25,9 @@
     "keeper": "node services/keeper/keeper.mjs",
     "restock": "node services/restock/restock.mjs",
     "sync:top15": "node scripts/sync-top15.mjs",
-    "keeper:railway-env": "node scripts/railway-env.mjs"
+    "keeper:railway-env": "node scripts/railway-env.mjs",
+    "rewards:plan": "node scripts/rewards-plan.mjs",
+    "rewards:sync": "zsh scripts/rewards-sync-mainnet.sh"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.3.1",

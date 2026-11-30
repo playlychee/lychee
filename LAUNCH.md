@@ -37,7 +37,7 @@ The ops wallet's keystore password is in `~/.lychee/secrets/revealer.pw`. The ha
 | of which kept for gas (`RESERVE_HYPE`, never spent on tokens) | 0.05 | $3 |
 | **Deployer reserve, untouched by automation** | ≈ 1.45 | ≈ $91 |
 
-**MONTRA and BLOB** (and **Melyon**, added 2026-11-30) are priced in **KNTQ**, and there's no HYPE→KNTQ pool on Elysium. Until the ops wallet holds some KNTQ (bought on HyperEVM and bridged), the service lists them but can't fund them. The machine still opens: LiquidV covers Legendary and three tokens cover Rare. The site shows MONTRA and BLOB as "not funded". About 6 KNTQ (≈ $1.30) covers their first capsules, and the service converts it automatically.
+**MONTRA, BLOB and Melyon** are priced in **KNTQ**. Since 2026-12-01 the restock service buys KNTQ with HYPE itself, through the KNTQ/WHYPE pool on Elysium (TOKEN_REGISTRY.md), so they need nothing from you. Restocking is paid from pull proceeds plus at most `SUBSIDY_HYPE` of your own HYPE (DEPLOYMENT.md → *Restock budget*).
 
 **What the platform can lose:** at most the tokens deposited, plus gas. The contract can never pay out more than its inventory, and closes rather than overpaying. Average payout is ≈ 94% of the price at the time of the snapshot, so over many pulls Lychee keeps roughly 6% before swap fees (~3%) and gas. Token prices move, and a run of Legendary hits can empty a tier; the machine then closes until the next restock (every 10 minutes).
 
@@ -80,7 +80,7 @@ This writes `~/.lychee/keeper.env` (addresses and paths only, never a key). Prev
 set -a && source ~/.lychee/keeper.env && set +a && node services/restock/restock.mjs --once --dry-run
 ```
 
-Check the planned swaps: amounts per token, total under 0.35 HYPE, and only MONTRA and BLOB skipped for lack of KNTQ.
+Check the planned swaps: amounts per token, total under 0.35 HYPE, with MONTRA, BLOB and Melyon bought through KNTQ.
 
 ## 5. Start the keeper (reveal + restock, 24/7)
 

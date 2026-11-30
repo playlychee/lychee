@@ -27,3 +27,33 @@ describe("restock pool allowlist", () => {
     }
   });
 });
+
+describe("KNTQ route and spend ledger", () => {
+  it("KNTQ is bought by spending WHYPE through the allowlisted KNTQ/WHYPE pool", async () => {
+    const { quoteRoute, poolIdOf: id, QUOTE_POOLS, KNTQ } = await import("@/services/restock/pools.mjs");
+    const r = quoteRoute(KNTQ)!;
+    expect(r.zeroForOne).toBe(true);
+    const p = (QUOTE_POOLS as Record<string, { poolId: string; key: object }>)[KNTQ.toLowerCase()];
+    expect(id(p.key)).toBe(p.poolId);
+    expect(quoteRoute("0x0000000000000000000000000000000000000001")).toBeNull();
+  });
+
+  it("spends only the subsidy plus what players paid, across restarts", async () => {
+    const { mkdtempSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const { ledger } = await import("@/services/restock/restock.mjs");
+    const file = join(mkdtempSync(join(tmpdir(), "ledger-")), "l.json");
+    const e = (n: number) => BigInt(Math.round(n * 1e6)) * 10n ** 12n;
+    const a = ledger(file, e(0.3));
+    expect(a.credit()).toBe(e(0.3));
+    a.add(e(0.25));
+    a.earn(e(0.1));
+    expect(a.credit()).toBe(e(0.15));
+    const b = ledger(file, e(0.3)); // restart: nothing re-granted
+    expect(b.credit()).toBe(e(0.15));
+    const c = ledger(file, e(0.5)); // owner raises the budget by 0.2
+    expect(c.credit()).toBe(e(0.35));
+    expect(c.spent()).toBe(e(0.25));
+  });
+});
