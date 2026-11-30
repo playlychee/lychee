@@ -19,7 +19,7 @@ const entries = [...src.matchAll(/address: "(0x[0-9a-fA-F]{40})", symbol: "([^"]
   address: m[1],
   symbol: m[2],
   decimals: Number(m[3]),
-  dexPair: m[0].match(/market: \{ name: "Dexscreener", url: "https:\/\/dexscreener\.com\/elysium\/(0x[0-9a-fA-F]+)" \}/)?.[1] ?? null,
+  dexPair: m[0].match(/market: (?:\{ name: "Dexscreener", url: "https:\/\/dexscreener\.com\/elysium\/|dex\(")(0x[0-9a-fA-F]+)"/)?.[1] ?? null,
 }));
 
 const client = createPublicClient({ transport: http(RPC) });

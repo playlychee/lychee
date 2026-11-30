@@ -29,6 +29,13 @@ export function formatInt(n: number | null | undefined) {
   return grouped.format(Math.round(n));
 }
 
+/** Token amounts: whole numbers grouped; fractions (e.g. a slice of a tokenised share) to 2 significant digits. */
+export function formatQty(n: number | null | undefined) {
+  if (n == null || !Number.isFinite(n)) return "—";
+  if (Math.abs(n) >= 1 || n === 0) return grouped.format(Math.round(n));
+  return String(Number(n.toPrecision(2)));
+}
+
 /** USD with sensible precision for very small token prices. */
 export function formatUsd(n: number | null | undefined, opts: { compact?: boolean } = {}) {
   if (n == null || !Number.isFinite(n)) return "—";

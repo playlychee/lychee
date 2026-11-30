@@ -6,9 +6,10 @@ import { ArrowUpRight, Check, RotateCcw } from "lucide-react";
 import { useId } from "react";
 import { RARITY_META, type Rarity } from "@/config/machine";
 import { explorerTx } from "@/config/network";
-import { tokenMarket } from "@/config/tokens";
+import { registryToken, tokenMarket } from "@/config/tokens";
+import { StockLine } from "@/components/markets/stock-note";
 import type { MarketToken } from "@/lib/market-data/types";
-import { cn, formatInt, formatUsd } from "@/lib/utils";
+import { cn, formatUsd, formatQty } from "@/lib/utils";
 import { TokenAvatar } from "@/components/markets/token-avatar";
 import { CAPSULE_BAND, CapsuleDefs } from "./capsule";
 
@@ -139,9 +140,10 @@ export function Reveal({
                 <span className="tag border-up/40 text-up">Settled onchain</span>
               </div>
               <h3 className="t-title mt-3">
-                {formatInt(result.quantity)} <span className="serif-italic">{result.symbol}</span>
+                {formatQty(result.quantity)} <span className="serif-italic">{result.symbol}</span>
               </h3>
               <p className="t-label mt-1">{result.name}</p>
+              {registryToken(result.token)?.stock && <StockLine t={registryToken(result.token)!} className="mt-2" />}
               <dl className="mt-5 grid grid-cols-2 border border-line text-left" style={{ borderRadius: 2 }}>
                 <div className="border-r border-line p-3">
                   <dt className="panel-title">Est. market value</dt>

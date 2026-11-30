@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ADDITIONS, REGISTRY } from "@/config/tokens";
+import { ADDITIONS, REGISTRY, STOCKS } from "@/config/tokens";
 import { EXTRA_POOLS, extraPool, poolIdOf } from "@/services/restock/pools.mjs";
 
 describe("restock pool allowlist", () => {
@@ -15,12 +15,21 @@ describe("restock pool allowlist", () => {
     expect(p.quoteToken.toLowerCase()).toBe("0xe45a355d9e9cad2ad85f2d03e3ee3102a036acf0");
   });
 
+  it("tokenised stocks are bought with native HYPE through plain pools", () => {
+    for (const t of STOCKS) {
+      const p = extraPool(t.address)!;
+      expect(p.quoteToken).toBe("0x0000000000000000000000000000000000000000");
+      expect(p.zeroForOne).toBe(true);
+      expect(t.stock).toBeDefined();
+    }
+  });
+
   it("Montra launches are not on the allowlist", () => {
     expect(extraPool(REGISTRY[0].address)).toBeNull();
   });
 
   it("every non-Montra registry token has an allowlisted pool matching its market pair", () => {
-    for (const t of ADDITIONS.filter((x) => x.market)) {
+    for (const t of [...ADDITIONS, ...STOCKS].filter((x) => x.market)) {
       const entry = (EXTRA_POOLS as Record<string, { poolId: string }>)[t.address.toLowerCase()];
       expect(entry, t.symbol).toBeDefined();
       expect(t.market!.url.toLowerCase().endsWith(entry.poolId.toLowerCase())).toBe(true);

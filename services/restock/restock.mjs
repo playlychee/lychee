@@ -180,7 +180,8 @@ export async function runOnce(ctx) {
   ]);
   const closed = new Set([0, 1, 2].filter((t) => tierLeft[t] <= stats[4]));
   summary.closedTiers = [...closed].map((t) => TIERS[t]);
-  const capsuleUsd = (w) => (ref.prices.get(w.token.toLowerCase()) ?? Infinity) * Number(formatUnits(w.amountPerPull, 18));
+  const decimalsOf = new Map(await Promise.all(rewards.map(async (r) => [r.token.toLowerCase(), await pub.readContract({ address: r.token, abi: erc20Abi, functionName: "decimals" }).catch(() => 18)])));
+  const capsuleUsd = (w) => (ref.prices.get(w.token.toLowerCase()) ?? Infinity) * Number(formatUnits(w.amountPerPull, decimalsOf.get(w.token.toLowerCase())));
   const order = [...rewards.entries()].sort((a, b) => {
     const ca = closed.has(a[1].rarity) ? 0 : 1;
     const cb = closed.has(b[1].rarity) ? 0 : 1;

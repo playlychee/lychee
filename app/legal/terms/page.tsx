@@ -39,6 +39,7 @@ export default function TermsPage() {
 
       <h2 id="risks">5. Risks</h2>
       <p>Participation involves risk of loss. The market value of any reward can be lower than the price you paid and can fall to zero. Nothing on the Service is investment, financial, legal or tax advice. Smart contracts may contain defects; blockchain networks may be congested, unavailable or reorganised; wallets and keys are your responsibility.</p>
+      <p>Some rewards are tokenised stocks (tokens issued by third parties that track the price of a share or fund). They are not shares, confer no shareholder rights through the Service, and are subject to their issuers&rsquo; terms, which restrict who may hold them (for example, xStocks are not offered to US persons). You are responsible for making sure you may lawfully receive and hold any reward before you pull. Lychee is not affiliated with any issuer.</p>
 
       <h2 id="conduct">6. Conduct</h2>
       <p>You agree not to interfere with the Service, exploit defects, manipulate randomness or ordering, impersonate others, or use the Service for unlawful purposes. Lychee will never ask for your seed phrase or private key.</p>

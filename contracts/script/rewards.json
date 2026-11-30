@@ -1,116 +1,144 @@
 {
   "rewards": [
     {
-      "amountPerPull": "200000000000000000000",
+      "amountPerPull": 200000000000000000000,
       "capsules": 1,
       "rarity": 2,
       "symbol": "MONTRA",
       "token": "0x063f7cc5339f92a5fd7baf3d22233044fda1f327"
     },
     {
-      "amountPerPull": "1000000000000000000000",
+      "amountPerPull": 1000000000000000000000,
       "capsules": 1,
       "rarity": 2,
       "symbol": "LiquidV",
       "token": "0xd12609ddb1cd18280c7c14fb2cb5091cfea37f2d"
     },
     {
-      "amountPerPull": "690000000000000000000",
+      "amountPerPull": 690000000000000000000,
       "capsules": 2,
       "rarity": 1,
       "symbol": "EACCAT",
       "token": "0x32193afd14c53f12c45a4c04eca9f7ba98e3ec71"
     },
     {
-      "amountPerPull": "750000000000000000000",
+      "amountPerPull": 750000000000000000000,
       "capsules": 2,
       "rarity": 1,
       "symbol": "BLOB",
       "token": "0x547a2a9c5af6e4372ead794e80eaf3f42dbbaaac"
     },
     {
-      "amountPerPull": "2900000000000000000000",
+      "amountPerPull": 2900000000000000000000,
       "capsules": 2,
       "rarity": 1,
       "symbol": "TOKOS",
       "token": "0xe2b8bcb648a842127efe2a5a773b2628c11f0a2b"
     },
     {
-      "amountPerPull": "1200000000000000000000",
+      "amountPerPull": 1200000000000000000000,
       "capsules": 2,
       "rarity": 1,
       "symbol": "NUM",
       "token": "0xe9c952cd198ff412113a465d34ff2c233f6f4ca1"
     },
     {
-      "amountPerPull": "540000000000000000000",
+      "amountPerPull": 540000000000000000000,
       "capsules": 3,
       "rarity": 0,
       "symbol": "CHAMELEON",
       "token": "0xd662d66ec991a3eae4ecbda34327264c53d4cf38"
     },
     {
-      "amountPerPull": "680000000000000000000",
+      "amountPerPull": 680000000000000000000,
       "capsules": 3,
       "rarity": 0,
       "symbol": "TAIL",
       "token": "0xc6333959d096f151dee397ac56c9259a1127b870"
     },
     {
-      "amountPerPull": "150000000000000000000",
+      "amountPerPull": 150000000000000000000,
       "capsules": 3,
       "rarity": 0,
       "symbol": "UNSEEN",
       "token": "0x6d1523348ad84210ee51d08676618ff5dd2b2819"
     },
     {
-      "amountPerPull": "360000000000000000000",
+      "amountPerPull": 360000000000000000000,
       "capsules": 3,
       "rarity": 0,
       "symbol": "YTR",
       "token": "0x5ebd8efb0ff0387702365ec0baccda20621f54eb"
     },
     {
-      "amountPerPull": "890000000000000000000",
+      "amountPerPull": 890000000000000000000,
       "capsules": 3,
       "rarity": 0,
       "symbol": "PANTHEON",
       "token": "0x892723bf41f2e1af70adb1ff19036810888473a3"
     },
     {
-      "amountPerPull": "930000000000000000000",
+      "amountPerPull": 930000000000000000000,
       "capsules": 3,
       "rarity": 0,
       "symbol": "JELLY",
       "token": "0xc6673922b09570711675873f9dbd3b389117163b"
     },
     {
-      "amountPerPull": "1100000000000000000000",
+      "amountPerPull": 1100000000000000000000,
       "capsules": 3,
       "rarity": 0,
       "symbol": "AGI",
       "token": "0x74f811f35134d73221e5491135e4c8f963316953"
     },
     {
-      "amountPerPull": "1400000000000000000000000",
+      "amountPerPull": 1400000000000000000000000,
       "capsules": 3,
       "rarity": 0,
       "symbol": "TESTICLES",
       "token": "0x236feecd909ff562e775318c77781f4946c33b3b"
     },
     {
-      "amountPerPull": "5900000000000000000000",
+      "amountPerPull": 5900000000000000000000,
       "capsules": 3,
       "rarity": 0,
       "symbol": "KLASH",
       "token": "0x13d3fdfb6ff58c79bc8821ab9a7700b78a319373"
     },
     {
-      "amountPerPull": "1800000000000000000000",
+      "amountPerPull": 3700000000000000000000,
       "capsules": 3,
       "rarity": 0,
       "symbol": "Melyon",
       "token": "0x2449631e56494cfd6b54486cfaeefb2e6473cf05"
+    },
+    {
+      "amountPerPull": 5900000000000000,
+      "capsules": 2,
+      "rarity": 1,
+      "symbol": "wNVDAx",
+      "token": "0x11265018bf2d5a99fb71efae73ad670203c1df44"
+    },
+    {
+      "amountPerPull": 1400000000000000,
+      "capsules": 2,
+      "rarity": 1,
+      "symbol": "wQQQx",
+      "token": "0x9039ebd84ee2a0e198eb265e692390762995872c"
+    },
+    {
+      "amountPerPull": 1200000000000000,
+      "capsules": 2,
+      "rarity": 1,
+      "symbol": "wSPYx",
+      "token": "0x437c847644ff22cbcf0ea56896aa25504aad93b4"
+    },
+    {
+      "amountPerPull": 220000,
+      "capsules": 2,
+      "rarity": 1,
+      "symbol": "EQTSLA",
+      "token": "0x7559191f12413d122493fe43de6d0b4544c6579f"
     }
   ]
 }

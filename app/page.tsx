@@ -40,7 +40,7 @@ export default function Home() {
           index="01"
           eyebrow="The collection"
           title={<>Inside the <em>machine.</em></>}
-          lead="The top 15 tokens on Montra, plus Melyon, each verified by contract address. Prices and inventory are live."
+          lead="The top 15 tokens on Montra, plus Melyon and four tokenised stocks, each verified by contract address. Prices and inventory are live."
           aside={
             <Link href="/pool" className="link inline-flex items-center gap-1.5 text-[13.5px]">
               Full reward pool <ArrowRight size={13} aria-hidden />

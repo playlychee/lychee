@@ -15,6 +15,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createPublicClient, createWalletClient, erc20Abi, formatEther, formatUnits, http, parseAbi, parseEther } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+import { readRewards } from "./rewards-json.mjs";
 
 const FORK_RPC = process.env.ELYSIUM_FORK_RPC || "https://rpc.elysium.kinetiq.xyz";
 const PORT = 8547;
@@ -99,7 +100,7 @@ procs.push(
   log(`machine ${machine}, randomness ${rng}`);
 
   // --- acquire real tokens from holders (fork only) -----------------------------------
-  const rewards = JSON.parse(readFileSync("contracts/script/rewards.json", "utf8")).rewards;
+  const rewards = readRewards();
   for (const r of rewards) {
     const need = BigInt(r.amountPerPull) * BigInt(r.capsules);
     const { holders } = await (await fetch(`${API}/api/tokens/${r.token}/holders?limit=10`)).json();

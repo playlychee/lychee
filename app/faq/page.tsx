@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { SectionHeader } from "@/components/lychee/section";
 import { GENESIS } from "@/config/machine";
+import { LYCHEE_TOKEN } from "@/config/site";
 
 export const metadata: Metadata = { title: "FAQ", description: "Questions worth asking before you pull." };
 
@@ -18,7 +19,8 @@ const FAQ: { q: string; a: ReactNode }[] = [
   { q: "Where do token prices come from?", a: "The Montra Markets public API. If it's unavailable, prices are hidden — never guessed." },
   { q: "Which wallets work?", a: "Any EVM browser wallet that supports custom networks, such as MetaMask or Rabby. Lychee will offer to add Elysium (chain 99901)." },
   { q: "Will Lychee ever ask for my seed phrase?", a: "Never. Anyone who asks for it is not Lychee." },
-  { q: "Is there a Lychee token?", a: "No. Lychee works without its own token, and none is part of this release." },
+  { q: "Is there a Lychee token?", a: `Yes — $LYCHEE (${LYCHEE_TOKEN.address}). You don't need it to play, and it is not one of the machine's rewards.` },
+  { q: "What are the tokenised stocks?", a: "Some Rare capsules hold a slice of a tokenised stock: wNVDAx, wQQQx and wSPYx (xStocks, issued by Backed) and EQTSLA (issued by EQX). They are tokens that track a share or fund price — not the shares themselves, with no shareholder rights through Lychee. Their issuers restrict who may hold them (xStocks are not offered to US persons), so check before you pull. A capsule holds a fraction of one token, sized like any other Rare reward." },
   { q: "Who runs Lychee?", a: "Lychee is an independent project built on Elysium. It is not affiliated with Kinetiq, Montra Markets or any token in its pool." },
   { q: "Who can use it?", a: <>Paid participation is only for adults where it is lawful; you confirm this before your first paid pull, and Lychee does not verify identity. Read <Link href="/legal/responsible-play" className="link">responsible play</Link>.</> },
 ];

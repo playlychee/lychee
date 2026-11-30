@@ -51,6 +51,23 @@ Kept in `ADDITIONS` in `config/tokens.ts`; `pnpm sync:top15 --write` never touch
 
 1,800 per capsule ≈ $0.31 at $0.000171 (Dexscreener, 2026-11-30), the common tier's target. It moved +3,500% in the 24h before it was added, so its value per capsule may drift a long way; resize the listing if it does.
 
+## Tokenised stocks
+
+Added 2026-12-01 at the owner's request, in the **Rare** tier, 2 capsules each. Kept in `STOCKS` in `config/tokens.ts`; `sync:top15` never touches them.
+
+| Symbol | Tracks | Issuer | Address | Dec | Qty / capsule (≈ $0.90) | Pool |
+|---|---|---|---|---|---|---|
+| wNVDAx | NVIDIA | xStocks (Backed) | `0x11265018bf2d5a99fb71efae73ad670203c1df44` | 18 | 0.0059 | HYPE, $21k |
+| wQQQx | Invesco QQQ | xStocks (Backed) | `0x9039ebd84ee2a0e198eb265e692390762995872c` | 18 | 0.0014 | HYPE, $14k |
+| wSPYx | SPDR S&P 500 | xStocks (Backed) | `0x437c847644ff22cbcf0ea56896aa25504aad93b4` | 18 | 0.0012 | HYPE, $10k |
+| EQTSLA | Tesla | EQX (EQX SPC Ltd., BVI) | `0x7559191f12413d122493fe43de6d0b4544c6579f` | 8 | 0.0022 | HYPE, $8k |
+
+- **Not shares.** Each is a token from a third-party issuer that tracks a share or fund price. xStocks are tracker certificates from Backed and are **not offered to US persons**; EQX tokens are limited-recourse debt instruments backed by shares. No shareholder rights pass through Lychee.
+- **Disclosed on the site**: a "Tokenised stock" badge on every card and row, a disclosure panel on /pool, a line on the reveal screen, an FAQ entry and a Terms clause. The machine can't stop an ineligible player from winning one; the Terms put that responsibility on the player. The owner chose to list them with disclosures and was advised to get a legal opinion.
+- **Excluded**: xyz:NVDA3L and xyz:ANT3L (leveraged NAV tokens), EQSPCX and EQANT (USDC pools only).
+- **Restocking**: plain Uniswap v4 pools against native HYPE, allowlisted in `services/restock/pools.mjs`. Reference prices come from Montra's quote-asset list (HyperCore spot), else Dexscreener.
+- **Transfers**: exact in and out of the machine on a mainnet fork (`RewardTokensFork`).
+
 ## KNTQ-quoted tokens
 
 MONTRA, BLOB and Melyon are quoted in KNTQ (`0xe45a355d9e9cad2ad85f2d03e3ee3102a036acf0`). The restock service buys them HYPE → WHYPE → KNTQ → token: the KNTQ/WHYPE Uniswap v4 pool (≈ $1.4M liquidity on 2026-11-30; NETWORK.md) is allowlisted in `services/restock/pools.mjs`. (An earlier note here said Elysium had no HYPE→KNTQ pool; that was wrong.) On a fork (2026-11-30), filling all three from empty took ≈ 37 KNTQ ≈ 0.13 HYPE: MONTRA ≈ 25, BLOB ≈ 8.4, Melyon ≈ 3.6.

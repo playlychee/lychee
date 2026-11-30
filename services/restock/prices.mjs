@@ -1,7 +1,8 @@
 /**
  * Reference prices for the restock service's sanity checks.
  *
- * Montra's API first; Dexscreener for anything Montra didn't answer (Montra's API refuses some
+ * Montra's API first (launch tokens, plus its quote assets — KNTQ and tokenised stocks — priced
+ * from HyperCore); Dexscreener for anything Montra didn't answer (Montra's API refuses some
  * hosting providers, Railway included, and doesn't know tokens that aren't Montra launches).
  * A token with no reference price from either source is skipped by the restock service — it is
  * never bought blind.
@@ -10,7 +11,7 @@
  * MIN_LIQUIDITY_USD. HYPE/USD: median of priceUsd / priceNative over HYPE- or WHYPE-quoted pairs.
  */
 const DEX = "https://api.dexscreener.com";
-const MIN_LIQUIDITY_USD = 10_000;
+const MIN_LIQUIDITY_USD = 5_000;
 const timeout = () => AbortSignal.timeout(10_000);
 
 async function json(url) {
@@ -26,6 +27,8 @@ async function fromMontra(api) {
     for (const t of list.tokens) if (t.priceUsd > 0) out.prices.set(t.address.toLowerCase(), Number(t.priceUsd));
     const conf = await json(`${api}/api/config`);
     out.hypeUsd = conf.quotes.find((q) => q.symbol === "HYPE")?.usd ?? null;
+    // Montra's quote assets (KNTQ, tokenised stocks) are priced from HyperCore spot markets.
+    for (const q of conf.quotes) if (q.address && q.usd > 0 && !q.native) out.prices.set(q.address.toLowerCase(), Number(q.usd));
   } catch {}
   return out;
 }

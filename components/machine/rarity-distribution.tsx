@@ -4,7 +4,7 @@ import { RARITY_META, type Rarity } from "@/config/machine";
 import { REGISTRY } from "@/config/tokens";
 import { useMarketMap } from "@/hooks/use-market";
 import { useInventoryView } from "@/hooks/use-inventory";
-import { formatInt, formatUsd } from "@/lib/utils";
+import { formatInt, formatUsd, formatQty } from "@/lib/utils";
 import { Capsule } from "./capsule";
 import { OddsBar } from "./odds-bar";
 
@@ -53,7 +53,7 @@ export function RarityDistribution() {
                 <div className="flex justify-between gap-3">
                   <dt className="text-fg-1">Per capsule</dt>
                   <dd className="num text-right">
-                    {formatInt(Math.min(...qtys))}–{formatInt(Math.max(...qtys))} tokens
+                    {formatQty(Math.min(...qtys))}–{formatQty(Math.max(...qtys))} tokens
                   </dd>
                 </div>
                 <div className="flex justify-between gap-3">

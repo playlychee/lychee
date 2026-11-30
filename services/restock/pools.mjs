@@ -24,7 +24,19 @@ export const EXTRA_POOLS = {
       hooks: "0xe0dEF4221b9840a610D4e7d55812a79A6431a8eC",
     },
   },
+
+  // Tokenised stocks vs native HYPE — plain Uniswap v4 pools (fee 0.3%, tickSpacing 60, no hook).
+  // Pool ids from Dexscreener; keys from the PoolManager Initialize events (tx noted per pool).
+  ...stockPool("wNVDAx", "0x11265018bF2d5a99fb71EFaE73aD670203C1dF44", "0x3c916432c8fe3ad1faaee2223e8d1e3fb3a3894ce93218a86e69884efcc229dc"), // tx 0xa50845d8…a1, block 3019940
+  ...stockPool("wQQQx", "0x9039Ebd84eE2a0e198EB265E692390762995872C", "0x8b7d407d46cf79729eb5c6e36d53b065feb5bab7c13ae87dbc6bd35b0a3220d2"), // tx 0x35276716…b3, block 4890757
+  ...stockPool("wSPYx", "0x437c847644ff22Cbcf0eA56896aA25504Aad93b4", "0xd94125778d903b6eff55896e4b86a1a2ce62a38aca095a3e460d0b4cdc523a85"), // tx 0xdaf29136…67, block 4890746
+  ...stockPool("EQTSLA", "0x7559191F12413d122493Fe43dE6d0B4544C6579F", "0x4f7b165032c4fdea9759c96f8f667fed87e8cf0f17d9cf7046ef5918920b18bd"), // tx 0xcfe5eee3…cc, block 4890779
 };
+
+function stockPool(symbol, token, poolId) {
+  const key = { currency0: "0x0000000000000000000000000000000000000000", currency1: token, fee: 3000, tickSpacing: 60, hooks: "0x0000000000000000000000000000000000000000" };
+  return { [token.toLowerCase()]: { symbol, poolId, key } };
+}
 
 export const WHYPE = "0xbA876237B0F021A6c6D852d6c26E107997cC5E81";
 export const KNTQ = "0xe45a355d9e9cAd2aD85F2d03E3eE3102A036acF0";

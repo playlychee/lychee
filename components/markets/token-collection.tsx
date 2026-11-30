@@ -6,9 +6,10 @@ import { RARITY_META } from "@/config/machine";
 import { REGISTRY, tokenMarket } from "@/config/tokens";
 import { useMarketMap } from "@/hooks/use-market";
 import { useInventoryView } from "@/hooks/use-inventory";
-import { cn, formatInt, formatPct, formatUsd, trendOf } from "@/lib/utils";
+import { cn, formatInt, formatPct, formatUsd, trendOf, formatQty } from "@/lib/utils";
 import { Capsule } from "@/components/machine/capsule";
 import { Sparkline } from "./sparkline";
+import { StockBadge } from "./stock-note";
 import { TokenAvatar } from "./token-avatar";
 
 const ORDER = { legendary: 0, rare: 1, common: 2 } as const;
@@ -66,6 +67,7 @@ export function TokenCollection() {
                   <span className="text-[11px]" style={{ color: t.rarity === "common" ? "var(--fg-1)" : RARITY_META[t.rarity].tone }}>
                     {RARITY_META[t.rarity].label}
                   </span>
+                  <StockBadge t={t} className="py-0 text-[10px]" />
                 </div>
                 <a
                   href={tokenMarket(t.address).url}
@@ -90,7 +92,7 @@ export function TokenCollection() {
                 <dl className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3 text-[12px]">
                   <div>
                     <dt className="t-caption">Per capsule</dt>
-                    <dd className="num text-fg">{formatInt(inv.perCapsule || t.quantity)}</dd>
+                    <dd className="num text-fg">{formatQty(inv.perCapsule || t.quantity)}</dd>
                   </div>
                   <div className="text-right">
                     <dt className="t-caption">Inventory</dt>

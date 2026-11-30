@@ -119,6 +119,8 @@ The restock service spends only **what players paid for pulls** (proceeds it swe
 
 Tokens quoted in KNTQ (MONTRA, BLOB, Melyon) are bought HYPE → WHYPE → KNTQ → token through the KNTQ/WHYPE pool allowlisted in `services/restock/pools.mjs`.
 
+**`rewards.json` amounts are bare JSON integers.** Forge's `vm.parseJson` decodes quoted numbers that fit in 64 bits as strings, which silently corrupts the struct (a 0.0059-token stock capsule was read as 160 wei in a fork rehearsal). `node scripts/rewards-config.mjs` (also run by `rewards:plan --write`) writes numbers; JS readers use `scripts/rewards-json.mjs`; `SyncRewards`/`FundRewards` refuse an implausibly small amount.
+
 **Resizing capsules.** Prices drift, and a capsule's token amount is fixed per listing. `pnpm rewards:plan` shows each capsule's value against its tier; `--write` re-sizes any outside 0.5×–2× to the tier value (in `config/tokens.ts` and `rewards.json`). `pnpm rewards:sync` then applies `rewards.json` onchain with the deployer key: new listings, and resized ones re-listed (old capsules return to the ops wallet and are re-deposited by the keeper). It simulates and shows the plan first, and asks before broadcasting.
 
 Whoever can read these variables can sign as the ops wallet and predict outcomes: keep 2FA on the Railway account and limit who has access. If the keeper is down, pulls stay pending and players can refund after `settlementTimeout` (1 hour).

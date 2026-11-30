@@ -11,7 +11,7 @@ MACHINE=$(node -e 'console.log(require(process.env.HOME+"/.lychee/deployment.jso
 
 echo "Listing rewards on machine $MACHINE"
 node -e '
-const r = require("./contracts/script/rewards.json").rewards;
+const r = JSON.parse(require("fs").readFileSync("contracts/script/rewards.json", "utf8").replace(/"amountPerPull": (\d+)/g, "\"amountPerPull\": \"$1\"")).rewards;
 const t = ["common","rare","legendary"];
 for (const x of r) console.log("  " + x.symbol.padEnd(10) + " " + t[x.rarity].padEnd(9) + " " + (BigInt(x.amountPerPull) / 10n**18n).toString().padStart(9) + " per capsule  " + x.token);
 console.log("  " + r.length + " rewards");'

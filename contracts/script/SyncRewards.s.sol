@@ -3,6 +3,7 @@ pragma solidity ^0.8.24;
 
 import {Script, console2} from "forge-std/Script.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
 import {LycheeMachine} from "../src/LycheeMachine.sol";
 
 /// @notice Makes the machine's active listings match contracts/script/rewards.json — no deposits
@@ -44,6 +45,8 @@ contract SyncRewards is Script {
         for (uint256 i = 0; i < rewards.length; i++) {
             Reward memory r = rewards[i];
             require(r.rarity <= 2 && r.amountPerPull > 0 && r.amountPerPull <= type(uint128).max, "bad reward entry");
+            // Catches a mis-decoded rewards.json (forge reads quoted 64-bit numbers as strings → 160).
+            require(r.amountPerPull >= 10 ** (IERC20Metadata(r.token).decimals() / 2), string.concat("implausibly small amountPerPull for ", r.symbol));
             LycheeMachine.Reward[] memory existing = machine.getRewards();
             bool kept;
             uint256 inactiveMatch = type(uint256).max;
@@ -68,7 +71,7 @@ contract SyncRewards is Script {
                 console2.log("reactivated", r.symbol, inactiveMatch);
             } else {
                 uint256 id = machine.listReward(IERC20(r.token), uint8(r.rarity), uint128(r.amountPerPull));
-                console2.log("listed", r.symbol, id);
+                console2.log("listed", r.symbol, id, r.amountPerPull);
             }
             changes++;
         }

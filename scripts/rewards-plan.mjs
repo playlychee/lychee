@@ -25,10 +25,8 @@ const [vl, vr, vc] = (process.env.TIER_VALUE_PULLS || "5.4,1.35,0.48").split(","
 const PULLS = { legendary: vl, rare: vr, common: vc };
 const write = process.argv.includes("--write");
 
-const sig2 = (x) => {
-  const p = 10 ** (Math.floor(Math.log10(x)) - 1);
-  return Math.max(1, Math.round(x / p) * p);
-};
+const sig2 = (x) => Number(x.toPrecision(2));
+const lit = (n) => (n >= 1000 ? Math.round(n).toLocaleString("en-US").replace(/,/g, "_") : String(n));
 
 const c = createPublicClient({ transport: http(RPC, { retryCount: 4 }) });
 if ((await c.getChainId()) !== 99901) throw new Error("RPC is not Elysium mainnet");
@@ -36,7 +34,7 @@ const price = Number(formatEther(await c.readContract({ address: MACHINE, abi: p
 
 const path = "config/tokens.ts";
 let src = readFileSync(path, "utf8");
-const re = /address: "(0x[0-9a-fA-F]{40})", symbol: "([^"]+)", name: "[^"]*", decimals: \d+, quote: "[^"]+", rarity: "(common|rare|legendary)", quantity: ([\d_]+)/g;
+const re = /address: "(0x[0-9a-fA-F]{40})", symbol: "([^"]+)", name: "[^"]*", decimals: \d+, quote: "[^"]+", rarity: "(common|rare|legendary)", quantity: ([\d_.]+)/g;
 const entries = [...src.matchAll(re)].map((m) => ({ address: m[1], symbol: m[2], rarity: m[3], qty: Number(m[4].replace(/_/g, "")), raw: m[0] }));
 const ref = await referencePrices(API, entries.map((e) => e.address));
 if (!ref.hypeUsd) throw new Error("no HYPE/USD reference price");
@@ -61,7 +59,7 @@ for (const e of entries) {
 if (!changes.length) {
   console.log("\nevery capsule is inside its band — nothing to resize");
 } else if (write) {
-  for (const ch of changes) src = src.replace(ch.raw, ch.raw.replace(/quantity: [\d_]+$/, `quantity: ${ch.next.toLocaleString("en-US").replace(/,/g, "_")}`));
+  for (const ch of changes) src = src.replace(ch.raw, ch.raw.replace(/quantity: [\d_.]+$/, `quantity: ${lit(ch.next)}`));
   writeFileSync(path, src);
   execFileSync("node", ["scripts/rewards-config.mjs"], { stdio: "inherit" });
   console.log(`\nresized ${changes.map((c) => c.symbol).join(", ")} in ${path} and contracts/script/rewards.json`);

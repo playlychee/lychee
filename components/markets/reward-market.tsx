@@ -7,9 +7,10 @@ import { REGISTRY, tokenMarket } from "@/config/tokens";
 import { useMarketMap } from "@/hooks/use-market";
 import { useInventoryView } from "@/hooks/use-inventory";
 import { filterTokens, type Filter } from "@/lib/machine/filters";
-import { cn, formatInt, formatPct, formatUsd, shortAddress, trendOf } from "@/lib/utils";
+import { cn, formatInt, formatPct, formatUsd, shortAddress, trendOf, formatQty } from "@/lib/utils";
 import { Capsule } from "@/components/machine/capsule";
 import { Sparkline } from "./sparkline";
+import { StockBadge, StockDisclosure } from "./stock-note";
 import { TokenAvatar } from "./token-avatar";
 
 type SortKey = "rank" | "price" | "change" | "rarity" | "inventory" | "odds";
@@ -130,8 +131,9 @@ export function RewardMarket({ limit, withSparklines = true }: { limit?: number;
                       <TokenAvatar src={m?.imageUrl} symbol={t.symbol} size={36} />
                       <div className="min-w-0">
                         <div className="truncate text-[15px] leading-6">{t.name}</div>
-                        <div className="t-caption num">
+                        <div className="t-caption num flex items-center gap-2">
                           {t.symbol} · {shortAddress(t.address, 6, 4)}
+                          <StockBadge t={t} className="py-0 text-[10px]" />
                         </div>
                       </div>
                     </div>
@@ -152,7 +154,7 @@ export function RewardMarket({ limit, withSparklines = true }: { limit?: number;
                     </td>
                   )}
                   <td className="num px-3 text-right">
-                    {formatInt(qty)}
+                    {formatQty(qty)}
                     <div className="t-caption">{m?.priceUsd != null ? `≈ ${formatUsd(m.priceUsd * qty)}` : "—"}</div>
                   </td>
                   <td className="num px-3 text-right">{(odds / 100).toFixed(2)}%</td>
@@ -186,7 +188,7 @@ export function RewardMarket({ limit, withSparklines = true }: { limit?: number;
                   <span className="t-caption" style={{ color: t.rarity === "common" ? undefined : RARITY_META[t.rarity].tone }}>{RARITY_META[t.rarity].label}</span>
                 </div>
                 <div className="t-caption num">
-                  {formatInt(qty)} / capsule · {(odds / 100).toFixed(2)}% · {left > 0 ? `${left} left` : "unavailable"}
+                  {formatQty(qty)} / capsule · {(odds / 100).toFixed(2)}% · {left > 0 ? `${left} left` : "unavailable"}
                 </div>
               </div>
               <div className="text-right">
@@ -202,8 +204,9 @@ export function RewardMarket({ limit, withSparklines = true }: { limit?: number;
         <p className="py-12 text-center t-label">No rewards match that filter.</p>
       )}
 
+      <StockDisclosure className="mt-4" />
       <p className="t-caption mt-4">
-        Prices and 24h change from the Montra Markets public API (Melyon: Dexscreener), refreshed every 30s. &ldquo;Per capsule&rdquo; values are estimates at current prices, not guarantees.
+        Prices and 24h change from the Montra Markets public API (Melyon and tokenised stocks: Dexscreener), refreshed every 30s. &ldquo;Per capsule&rdquo; values are estimates at current prices, not guarantees.
         Inventory, amounts and chances are read live from the Lychee machine contract.
       </p>
     </div>

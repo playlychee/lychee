@@ -3,6 +3,7 @@ pragma solidity ^0.8.24;
 
 import {Script, console2} from "forge-std/Script.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
 import {LycheeMachine} from "../src/LycheeMachine.sol";
 
 /// @notice Lists (if needed) and funds every reward in contracts/script/rewards.json.
@@ -57,6 +58,7 @@ contract FundRewards is Script {
         for (uint256 i = 0; i < rewards.length; i++) {
             Reward memory r = rewards[i];
             require(r.rarity <= 2 && r.capsules > 0 && r.capsules <= type(uint32).max, "bad reward entry");
+            require(r.amountPerPull >= 10 ** (IERC20Metadata(r.token).decimals() / 2), string.concat("implausibly small amountPerPull for ", r.symbol));
             uint256 id = type(uint256).max;
             for (uint256 j = 0; j < existing.length; j++) {
                 if (address(existing[j].token) == r.token && existing[j].rarity == r.rarity && existing[j].amountPerPull == r.amountPerPull) {
