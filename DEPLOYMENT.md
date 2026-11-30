@@ -110,10 +110,12 @@ The restock service spends only **what players paid for pulls** (proceeds it swe
 |---|---|---|
 | `SUBSIDY_HYPE` | 0.3 | Most of the operator's own HYPE restocking may ever use |
 | `MAX_SPEND_PER_RUN_HYPE` / `MAX_SPEND_PER_DAY_HYPE` | 0.15 / 0.5 | Rate limits on top of the credit |
-| `RESERVE_HYPE` | 0.05 | Always kept for reveal and restock gas |
+| `RESERVE_HYPE` | 0.05 (Railway: 0.015 since 2026-12-01) | Always kept for reveal and restock gas (a reveal costs ≈ 0.00005 HYPE) |
 | `TIER_VALUE_PULLS` | 5.4,1.35,0.48 | Target capsule value per tier (legendary, rare, common) in pulls; ≈ 94% average payout at 5% / 25% / 70% odds |
 | `MAX_CAPSULE_COST_X` | 2 | A capsule worth more than this × its tier value isn't bought; the listing needs resizing |
 | `MAX_PREMIUM_BPS` | 1500 | Max quote premium over the reference price (Montra API, else Dexscreener) |
+
+**Empty tiers first.** `pull()` needs every tier stocked, so a tier with no free capsule closes the machine — and a closed machine earns no proceeds. The service therefore refills a closed tier first (cheapest capsule first) and holds its budget back from the other tiers until that tier is open again.
 
 Tokens quoted in KNTQ (MONTRA, BLOB, Melyon) are bought HYPE → WHYPE → KNTQ → token through the KNTQ/WHYPE pool allowlisted in `services/restock/pools.mjs`.
 

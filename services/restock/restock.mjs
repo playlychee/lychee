@@ -9,7 +9,9 @@
  * Each run:
  *   1. sweep settled-pull proceeds from the machine to this wallet (the fixed treasury); every
  *      swept wei is added to the restock credit
- *   2. for every reward below its tier target (commons first, then rares, then legendaries),
+ *   2. for every reward below its tier target — first any tier that has run out (it closes the
+ *      machine, so nothing is earned until it's refilled), cheapest capsule first; then
+ *      commons, rares, legendaries —
  *      buy the missing tokens: quote → checks → swap with a minimum output. Tokens quoted in
  *      KNTQ are bought HYPE → WHYPE → KNTQ → token.
  *   3. deposit whole capsules with addInventory (exact-amount check onchain)
@@ -54,6 +56,8 @@ const machineAbi = [
   { type: "function", name: "hasRole", stateMutability: "view", inputs: [{ type: "bytes32" }, { type: "address" }], outputs: [{ type: "bool" }] },
   { type: "function", name: "RESTOCKER_ROLE", stateMutability: "view", inputs: [], outputs: [{ type: "bytes32" }] },
   { type: "function", name: "price", stateMutability: "view", inputs: [], outputs: [{ type: "uint96" }] },
+  { type: "function", name: "tierCapsules", stateMutability: "view", inputs: [{ type: "uint256" }], outputs: [{ type: "uint32" }] },
+  { type: "function", name: "stats", stateMutability: "view", inputs: [], outputs: [{ type: "uint64" }, { type: "uint64" }, { type: "uint64" }, { type: "uint32" }, { type: "uint32" }] },
 ];
 const wethAbi = [{ type: "function", name: "deposit", stateMutability: "payable", inputs: [], outputs: [] }];
 
@@ -167,7 +171,24 @@ export async function runOnce(ctx) {
   if (spendable < 0n) spendable = 0n;
   const pullHype = Number(formatEther(pullPrice));
 
-  const order = [...rewards.entries()].sort((a, b) => a[1].rarity - b[1].rarity || a[0] - b[0]);
+  // A tier with no free capsule closes the machine (pull() needs every tier stocked), and a
+  // closed machine earns nothing. So refill closed tiers first, cheapest capsule first, and
+  // don't spend on other tiers until they're open again.
+  const [tierLeft, stats] = await Promise.all([
+    Promise.all([0n, 1n, 2n].map((t) => pub.readContract({ address: machine, abi: machineAbi, functionName: "tierCapsules", args: [t] }))),
+    pub.readContract({ address: machine, abi: machineAbi, functionName: "stats" }),
+  ]);
+  const closed = new Set([0, 1, 2].filter((t) => tierLeft[t] <= stats[4]));
+  summary.closedTiers = [...closed].map((t) => TIERS[t]);
+  const capsuleUsd = (w) => (ref.prices.get(w.token.toLowerCase()) ?? Infinity) * Number(formatUnits(w.amountPerPull, 18));
+  const order = [...rewards.entries()].sort((a, b) => {
+    const ca = closed.has(a[1].rarity) ? 0 : 1;
+    const cb = closed.has(b[1].rarity) ? 0 : 1;
+    if (ca !== cb) return ca - cb;
+    if (ca === 0 && a[1].rarity === b[1].rarity) return capsuleUsd(a[1]) - capsuleUsd(b[1]);
+    return a[1].rarity - b[1].rarity || a[0] - b[0];
+  });
+  const isClosed = (rarity) => closed.has(Number(rarity));
   for (const [id, w] of order) {
     try {
       await restockOne(id, w);
@@ -204,6 +225,10 @@ export async function runOnce(ctx) {
     let have = await pub.readContract({ address: w.token, abi: erc20Abi, functionName: "balanceOf", args: [me] });
 
     if (have < need) {
+      if (closed.size && !isClosed(w.rarity)) {
+        summary.skipped.push({ sym, why: `holding the budget to reopen the ${[...closed].map((t) => TIERS[t]).join("/")} tier first` });
+        return;
+      }
       const px = ref.prices.get(w.token.toLowerCase());
       if (!px || !ref.hypeUsd) {
         summary.skipped.push({ sym, why: "no reference price (Montra API and Dexscreener both unavailable for it)" });
@@ -323,6 +348,7 @@ export async function runOnce(ctx) {
       await send({ address: w.token, abi: erc20Abi, functionName: "approve", args: [machine, amt] }, `${sym} approve`);
       const tx = await send({ address: machine, abi: machineAbi, functionName: "addInventory", args: [BigInt(id), capsules] }, `${sym} addInventory`);
       summary.deposited.push({ sym, capsules, tx });
+      closed.delete(Number(w.rarity));
     }
   }
 }
