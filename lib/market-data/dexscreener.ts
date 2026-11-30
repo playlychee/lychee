@@ -54,7 +54,7 @@ export async function fetchDexscreenerToken(t: RegistryToken): Promise<MarketTok
       address: t.address.toLowerCase(),
       name: t.name,
       symbol: t.symbol,
-      imageUrl: safeImage(p.info?.imageUrl),
+      imageUrl: safeImage(p.info?.imageUrl) ?? t.image ?? null,
       priceUsd: p.priceUsd,
       marketCapUsd: p.marketCap,
       volume24hUsd: p.volume?.h24 ?? null,

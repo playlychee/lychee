@@ -6,7 +6,7 @@ import { formatUnits } from "viem";
 import { useBalance, useConnection } from "wagmi";
 import { ACTIVE_NETWORK } from "@/config/network";
 import { GENESIS, MACHINE_ADDRESS, RARITIES, RARITY_META, type Rarity } from "@/config/machine";
-import { registryToken } from "@/config/tokens";
+import { registryToken, tokenImage } from "@/config/tokens";
 import { useMarketMap } from "@/hooks/use-market";
 import { useMounted } from "@/hooks/use-mounted";
 import { usePaidMachine, type PaidPhase } from "@/hooks/use-paid-machine";
@@ -283,7 +283,7 @@ function RecentPulls() {
             const rarity = RARITIES[e.rarity] ?? "common";
             return (
               <li key={e.txHash + e.pullId} className="flex items-center gap-2.5 border-b border-line py-2.5 last:border-0">
-                <TokenAvatar src={market.map.get(e.token.toLowerCase())?.imageUrl} symbol={t?.symbol ?? "?"} size={22} />
+                <TokenAvatar src={tokenImage(e.token, market.map.get(e.token.toLowerCase())?.imageUrl)} symbol={t?.symbol ?? "?"} size={22} />
                 <span className="text-[12.5px] text-fg-1">{t?.symbol ?? shortAddress(e.token)}</span>
                 <span className="ml-auto text-[11px]" style={{ color: rarity === "common" ? "var(--fg-2)" : RARITY_META[rarity].tone }}>
                   {RARITY_META[rarity].label}

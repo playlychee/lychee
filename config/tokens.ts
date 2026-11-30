@@ -40,6 +40,8 @@ export interface RegistryToken {
    * share, and the issuer's terms restrict who may hold it. Shown with a disclosure everywhere.
    */
   stock?: { underlying: string; issuer: string; issuerUrl: string; legalForm: string };
+  /** Self-hosted artwork (public/tokens) for tokens whose market data has none. Source noted in TOKEN_REGISTRY.md. */
+  image?: string;
 }
 
 const v = { onchainSymbol: true, onchainDecimals: true, transferBehaviour: false } as const;
@@ -89,10 +91,10 @@ const XSTOCKS = { issuer: "xStocks (Backed Finance)", issuerUrl: "https://xstock
 const EQX = { issuer: "EQX (EQX SPC Ltd., BVI)", issuerUrl: "https://docs.eqxlabs.io", legalForm: "limited-recourse debt instrument backed by shares; not the share itself" } as const;
 const dex = (pair: string) => ({ name: "Dexscreener" as const, url: `https://dexscreener.com/elysium/${pair}` });
 export const STOCKS: RegistryToken[] = [
-  { address: "0x11265018bf2d5a99fb71efae73ad670203c1df44", symbol: "wNVDAx", name: "Wrapped NVIDIA xStock", decimals: 18, quote: "HYPE", rarity: "rare", quantity: 0.0059, verified: v, market: dex("0x3c916432c8fe3ad1faaee2223e8d1e3fb3a3894ce93218a86e69884efcc229dc"), stock: { underlying: "NVIDIA (NVDA)", ...XSTOCKS } },
-  { address: "0x9039ebd84ee2a0e198eb265e692390762995872c", symbol: "wQQQx", name: "Wrapped Nasdaq xStock", decimals: 18, quote: "HYPE", rarity: "rare", quantity: 0.0014, verified: v, market: dex("0x8b7d407d46cf79729eb5c6e36d53b065feb5bab7c13ae87dbc6bd35b0a3220d2"), stock: { underlying: "Invesco QQQ (Nasdaq-100 ETF)", ...XSTOCKS } },
-  { address: "0x437c847644ff22cbcf0ea56896aa25504aad93b4", symbol: "wSPYx", name: "Wrapped SP500 xStock", decimals: 18, quote: "HYPE", rarity: "rare", quantity: 0.0012, verified: v, market: dex("0xd94125778d903b6eff55896e4b86a1a2ce62a38aca095a3e460d0b4cdc523a85"), stock: { underlying: "SPDR S&P 500 ETF (SPY)", ...XSTOCKS } },
-  { address: "0x7559191f12413d122493fe43de6d0b4544c6579f", symbol: "EQTSLA", name: "EQX Tokenized TSLA", decimals: 8, quote: "HYPE", rarity: "rare", quantity: 0.0022, verified: v, market: dex("0x4f7b165032c4fdea9759c96f8f667fed87e8cf0f17d9cf7046ef5918920b18bd"), stock: { underlying: "Tesla (TSLA)", ...EQX } },
+  { address: "0x11265018bf2d5a99fb71efae73ad670203c1df44", symbol: "wNVDAx", name: "Wrapped NVIDIA xStock", decimals: 18, quote: "HYPE", rarity: "rare", quantity: 0.0059, verified: v, market: dex("0x3c916432c8fe3ad1faaee2223e8d1e3fb3a3894ce93218a86e69884efcc229dc"), stock: { underlying: "NVIDIA (NVDA)", ...XSTOCKS }, image: "/tokens/wnvdax.png" },
+  { address: "0x9039ebd84ee2a0e198eb265e692390762995872c", symbol: "wQQQx", name: "Wrapped Nasdaq xStock", decimals: 18, quote: "HYPE", rarity: "rare", quantity: 0.0014, verified: v, market: dex("0x8b7d407d46cf79729eb5c6e36d53b065feb5bab7c13ae87dbc6bd35b0a3220d2"), stock: { underlying: "Invesco QQQ (Nasdaq-100 ETF)", ...XSTOCKS }, image: "/tokens/wqqqx.png" },
+  { address: "0x437c847644ff22cbcf0ea56896aa25504aad93b4", symbol: "wSPYx", name: "Wrapped SP500 xStock", decimals: 18, quote: "HYPE", rarity: "rare", quantity: 0.0012, verified: v, market: dex("0xd94125778d903b6eff55896e4b86a1a2ce62a38aca095a3e460d0b4cdc523a85"), stock: { underlying: "SPDR S&P 500 ETF (SPY)", ...XSTOCKS }, image: "/tokens/wspyx.png" },
+  { address: "0x7559191f12413d122493fe43de6d0b4544c6579f", symbol: "EQTSLA", name: "EQX Tokenized TSLA", decimals: 8, quote: "HYPE", rarity: "rare", quantity: 0.0022, verified: v, market: dex("0x4f7b165032c4fdea9759c96f8f667fed87e8cf0f17d9cf7046ef5918920b18bd"), stock: { underlying: "Tesla (TSLA)", ...EQX }, image: "/tokens/eqtsla.png" },
 ];
 
 export const REGISTRY: RegistryToken[] = [...TOP15, ...ADDITIONS, ...STOCKS];
@@ -101,6 +103,11 @@ export const REGISTRY_BY_ADDRESS = new Map(REGISTRY.map((t) => [t.address.toLowe
 
 export function registryToken(address: string) {
   return REGISTRY_BY_ADDRESS.get(address.toLowerCase());
+}
+
+/** Artwork for a reward token: the market source's image, else our self-hosted copy, else none (monogram). */
+export function tokenImage(address: string, fromMarket?: string | null) {
+  return fromMarket || registryToken(address)?.image || null;
 }
 
 /** Where to view or buy a reward token: its own market if it has one, otherwise Montra. */

@@ -3,7 +3,7 @@
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { useRef } from "react";
 import { RARITY_META } from "@/config/machine";
-import { REGISTRY, tokenMarket } from "@/config/tokens";
+import { REGISTRY, tokenImage, tokenMarket } from "@/config/tokens";
 import { useMarketMap } from "@/hooks/use-market";
 import { useInventoryView } from "@/hooks/use-inventory";
 import { cn, formatInt, formatPct, formatUsd, trendOf, formatQty } from "@/lib/utils";
@@ -59,7 +59,7 @@ export function TokenCollection() {
                 <div className="absolute inset-0 flex items-center justify-center">
                   <div className="relative">
                     <div className="absolute -inset-6 rounded-full bg-[radial-gradient(closest-side,rgba(240,239,231,0.08),transparent)]" aria-hidden />
-                    <TokenAvatar src={m?.imageUrl} symbol={t.symbol} size={96} className="relative shadow-[0_18px_40px_rgba(0,0,0,0.6)] transition-transform duration-500 group-hover:scale-[1.03]" />
+                    <TokenAvatar src={tokenImage(t.address, m?.imageUrl)} symbol={t.symbol} size={96} className="relative shadow-[0_18px_40px_rgba(0,0,0,0.6)] transition-transform duration-500 group-hover:scale-[1.03]" />
                   </div>
                 </div>
                 <div className="absolute left-3 top-3 flex items-center gap-1.5">

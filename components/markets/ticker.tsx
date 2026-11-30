@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { REGISTRY } from "@/config/tokens";
+import { REGISTRY, tokenImage } from "@/config/tokens";
 import { useMarket } from "@/hooks/use-market";
 import { cn, formatPct, formatUsd, trendOf } from "@/lib/utils";
 import { TokenAvatar } from "./token-avatar";
@@ -35,7 +35,7 @@ export function Ticker() {
               tabIndex={dup ? -1 : undefined}
               className="flex h-full shrink-0 items-center gap-2 border-l border-line px-3 text-[12.5px] transition-colors hover:bg-bg-1"
             >
-              <TokenAvatar src={t.imageUrl} symbol={t.symbol} size={16} />
+              <TokenAvatar src={tokenImage(t.address, t.imageUrl)} symbol={t.symbol} size={16} />
               <span className="font-medium text-fg">{t.symbol}</span>
               <span className="num text-fg-1">{formatUsd(t.priceUsd)}</span>
               <span className={cn("num", tr === "up" ? "text-up" : tr === "down" ? "text-down" : "text-fg-2")}>

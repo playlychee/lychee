@@ -6,7 +6,7 @@ import { ArrowUpRight, Check, RotateCcw } from "lucide-react";
 import { useId } from "react";
 import { RARITY_META, type Rarity } from "@/config/machine";
 import { explorerTx } from "@/config/network";
-import { registryToken, tokenMarket } from "@/config/tokens";
+import { registryToken, tokenImage, tokenMarket } from "@/config/tokens";
 import { StockLine } from "@/components/markets/stock-note";
 import type { MarketToken } from "@/lib/market-data/types";
 import { cn, formatUsd, formatQty } from "@/lib/utils";
@@ -122,7 +122,7 @@ export function Reveal({
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 transition={{ delay: revealed ? 0 : 0.35, duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}
               >
-                <TokenAvatar src={market?.imageUrl} symbol={result.symbol} size={56} className="ring-1 ring-line-2" />
+                <TokenAvatar src={tokenImage(result.token, market?.imageUrl)} symbol={result.symbol} size={56} className="ring-1 ring-line-2" />
               </motion.div>
             </div>
 

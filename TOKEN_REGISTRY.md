@@ -67,6 +67,7 @@ Added 2026-12-01 at the owner's request, in the **Rare** tier, 2 capsules each. 
 - **Excluded**: xyz:NVDA3L and xyz:ANT3L (leveraged NAV tokens), EQSPCX and EQANT (USDC pools only).
 - **Restocking**: plain Uniswap v4 pools against native HYPE, allowlisted in `services/restock/pools.mjs`. Reference prices come from Montra's quote-asset list (HyperCore spot), else Dexscreener.
 - **Transfers**: exact in and out of the machine on a mainnet fork (`RewardTokensFork`).
+- **Artwork**: Dexscreener has none for these pairs, so the issuers' token icons are self-hosted in `public/tokens/` (copied 2026-12-01 from CoinGecko's listings of the same products: Wrapped NVIDIA / SP500 / Nasdaq xStock, Tesla (EQX Tokenized Stock)). Used only when the market source has no image.
 
 ## KNTQ-quoted tokens
 

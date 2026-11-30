@@ -3,7 +3,7 @@
 import { ArrowDown, ArrowUp, ArrowUpRight, Search } from "lucide-react";
 import { useState } from "react";
 import { RARITY_META, type Rarity } from "@/config/machine";
-import { REGISTRY, tokenMarket } from "@/config/tokens";
+import { REGISTRY, tokenImage, tokenMarket } from "@/config/tokens";
 import { useMarketMap } from "@/hooks/use-market";
 import { useInventoryView } from "@/hooks/use-inventory";
 import { filterTokens, type Filter } from "@/lib/machine/filters";
@@ -128,7 +128,7 @@ export function RewardMarket({ limit, withSparklines = true }: { limit?: number;
                   <td className="num px-3 text-fg-2">{market.isLoading ? "…" : rank || "—"}</td>
                   <td className="px-3">
                     <div className="flex items-center gap-3">
-                      <TokenAvatar src={m?.imageUrl} symbol={t.symbol} size={36} />
+                      <TokenAvatar src={tokenImage(t.address, m?.imageUrl)} symbol={t.symbol} size={36} />
                       <div className="min-w-0">
                         <div className="truncate text-[15px] leading-6">{t.name}</div>
                         <div className="t-caption num flex items-center gap-2">
@@ -180,7 +180,7 @@ export function RewardMarket({ limit, withSparklines = true }: { limit?: number;
           const tr = trendOf(m?.change24hPct);
           return (
             <li key={t.address} id={`m-${t.symbol.toLowerCase()}`} className="flex items-center gap-3 border-b border-line py-3">
-              <TokenAvatar src={m?.imageUrl} symbol={t.symbol} size={36} />
+              <TokenAvatar src={tokenImage(t.address, m?.imageUrl)} symbol={t.symbol} size={36} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className="truncate text-[14.5px]">{t.symbol}</span>
