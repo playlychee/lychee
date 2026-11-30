@@ -14,7 +14,7 @@ export function PoolSets() {
   const total = q.data?.status === "ok" ? q.data.data.discoveredTotal : null;
   const sets = [
     { k: "Discovered", v: total != null ? formatInt(total) : "…", d: "Tokens launched on Elysium via Montra, per its public API. Discovery is not approval." },
-    { k: "In the machine", v: String(REGISTRY.length), d: "Montra's top 15 by market cap, verified by contract address, symbol and decimals onchain." },
+    { k: "In the machine", v: String(REGISTRY.length), d: "Montra's top 15 by market cap, plus Melyon. Each verified by contract address, symbol and decimals onchain." },
     { k: "Funded", v: view.loading ? "…" : String(view.fundedCount), d: "Deposited in the deployed Lychee machine and drawable right now. Read live from the contract." },
   ];
   return (

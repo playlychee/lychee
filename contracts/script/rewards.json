@@ -104,6 +104,13 @@
       "rarity": 0,
       "symbol": "KLASH",
       "token": "0x13d3fdfb6ff58c79bc8821ab9a7700b78a319373"
+    },
+    {
+      "amountPerPull": "1800000000000000000000",
+      "capsules": 3,
+      "rarity": 0,
+      "symbol": "Melyon",
+      "token": "0x2449631e56494cfd6b54486cfaeefb2e6473cf05"
     }
   ]
 }

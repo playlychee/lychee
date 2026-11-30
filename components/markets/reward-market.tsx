@@ -3,8 +3,7 @@
 import { ArrowDown, ArrowUp, ArrowUpRight, Search } from "lucide-react";
 import { useState } from "react";
 import { RARITY_META, type Rarity } from "@/config/machine";
-import { EXTERNAL } from "@/config/site";
-import { REGISTRY } from "@/config/tokens";
+import { REGISTRY, tokenMarket } from "@/config/tokens";
 import { useMarketMap } from "@/hooks/use-market";
 import { useInventoryView } from "@/hooks/use-inventory";
 import { filterTokens, type Filter } from "@/lib/machine/filters";
@@ -162,7 +161,7 @@ export function RewardMarket({ limit, withSparklines = true }: { limit?: number;
                     <div className="t-caption">capsules onchain</div>
                   </td>
                   <td className="px-3 text-right">
-                    <a href={EXTERNAL.montraToken(t.address)} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm" aria-label={`${t.symbol} market on Montra`}>
+                    <a href={tokenMarket(t.address).url} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm" aria-label={`${t.symbol} market on ${tokenMarket(t.address).name}`}>
                       <ArrowUpRight size={14} />
                     </a>
                   </td>
@@ -204,7 +203,7 @@ export function RewardMarket({ limit, withSparklines = true }: { limit?: number;
       )}
 
       <p className="t-caption mt-4">
-        Prices and 24h change from the Montra Markets public API, refreshed every 30s. &ldquo;Per capsule&rdquo; values are estimates at current prices, not guarantees.
+        Prices and 24h change from the Montra Markets public API (Melyon: Dexscreener), refreshed every 30s. &ldquo;Per capsule&rdquo; values are estimates at current prices, not guarantees.
         Inventory, amounts and chances are read live from the Lychee machine contract.
       </p>
     </div>

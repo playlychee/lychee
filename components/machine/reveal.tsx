@@ -6,7 +6,7 @@ import { ArrowUpRight, Check, RotateCcw } from "lucide-react";
 import { useId } from "react";
 import { RARITY_META, type Rarity } from "@/config/machine";
 import { explorerTx } from "@/config/network";
-import { EXTERNAL } from "@/config/site";
+import { tokenMarket } from "@/config/tokens";
 import type { MarketToken } from "@/lib/market-data/types";
 import { cn, formatInt, formatUsd } from "@/lib/utils";
 import { TokenAvatar } from "@/components/markets/token-avatar";
@@ -180,7 +180,7 @@ export function Reveal({
                 <Link href={`/fairness?pull=${result.id.replace("pull-", "")}`} className="btn btn-secondary btn-sm">
                   Verify pull
                 </Link>
-                <a href={EXTERNAL.montraToken(result.token)} target="_blank" rel="noreferrer" className={cn("btn btn-ghost btn-sm")}>
+                <a href={tokenMarket(result.token).url} target="_blank" rel="noreferrer" className={cn("btn btn-ghost btn-sm")}>
                   Token market <ArrowUpRight size={13} aria-hidden />
                 </a>
               </div>

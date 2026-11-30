@@ -20,6 +20,9 @@ Lychee targets **Elysium**, Kinetiq's Arbitrum Orbit L2 for the Hyperliquid ecos
 | Explorer API | `https://elysium.kinetiq.xyz/api` (Etherscan-style) | Verified live (`gettxreceiptstatus`) |
 | Bridge | `https://elysium.kinetiq.xyz/bridge` | Verified (official nav) |
 | Lychee token (LYCHEE) | `0x4d853f4434ff5177de363413e3723dcd3ec4e8db` | Supplied by the project owner 2026-11-29; verified onchain (`name` Lychee, `symbol` LYCHEE, 18 decimals). Buy page `https://montramarkets.xyz/token/<addr>` resolves |
+| Melyon token (reward) | `0x2449631e56494cfd6B54486cfaEEfb2E6473CF05` | Requested by the project owner 2026-11-30 via its Dexscreener pair `https://dexscreener.com/elysium/0xbb1184dc4ad6a043722b5614e31a594372ed93c858a72edd3110af635e56ac97`; the Dexscreener API (`https://api.dexscreener.com/tokens/v1/elysium/<addr>`) gives this base token. Verified onchain (`name`/`symbol` Melyon, 18 decimals, supply 1e9). Not a Montra launch |
+| Melyon / KNTQ pool (Uniswap v4) | id `0xbb1184dc…6ac97`; key `currency0` Melyon, `currency1` KNTQ `0xe45a355d9e9cAd2aD85F2d03E3eE3102A036acF0`, fee `0x800000` (dynamic), tickSpacing 200, hooks `0xe0dEF4221b9840a610D4e7d55812a79A6431a8eC` | Read from the PoolManager `Initialize` event (tx `0x69cfa198…10c8`, block 13134407); the key hashes to the pool id. The hook is **not** in the Montra registry. Montra's LaunchRouter quotes and swaps it |
+| Uniswap v4 PoolManager | `0xE2e105d3F7209A9DA11f83cCf3E7398a753823F1` | `LaunchRouter.poolManager()` (router from the Montra registry `get("router")`) |
 | Blocks | ~100 ms; receipts ~300 ms | Verified (docs) |
 | Batches to HyperEVM | ~every 15 min; `finalized` trails `latest` by up to ~15 min | Verified (docs + live) |
 | Withdrawals to HyperEVM | ~24 h challenge period | Verified (Kinetiq docs) |

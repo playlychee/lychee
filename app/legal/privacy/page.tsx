@@ -25,7 +25,7 @@ export default function PrivacyPage() {
       </ul>
 
       <h2>Third parties</h2>
-      <p>Your browser loads token artwork from the URLs provided by the Montra Markets API, and reads blockchain data through the Elysium RPC. The wallet picker is Reown AppKit: it loads the wallet list and icons from Reown, and if you connect through WalletConnect (QR code or mobile wallet), your encrypted session messages pass through Reown&rsquo;s relay. Reown analytics are switched off. Those services receive standard request information (such as your IP address) under their own policies. Our server fetches market data on your behalf without forwarding your identity.</p>
+      <p>Your browser loads token artwork from the URLs provided by the Montra Markets API, and reads blockchain data through the Elysium RPC. The wallet picker is Reown AppKit: it loads the wallet list and icons from Reown, and if you connect through WalletConnect (QR code or mobile wallet), your encrypted session messages pass through Reown&rsquo;s relay. Reown analytics are switched off. Those services receive standard request information (such as your IP address) under their own policies. Our server fetches market data (from Montra Markets, and from Dexscreener for Melyon) on your behalf without forwarding your identity. Melyon&rsquo;s artwork loads from Dexscreener&rsquo;s image CDN.</p>
 
       <h2>Your choices</h2>
       <p>You can disconnect your wallet at any time and clear the stored confirmation by clearing site data in your browser. Onchain transactions are permanent and public, and cannot be deleted by Lychee or anyone else.</p>

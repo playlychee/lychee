@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife } from "next/cache";
 import { z } from "zod";
 import { REGISTRY } from "@/config/tokens";
+import { fetchDexscreenerToken } from "./dexscreener";
 import type { Candle, MarketOverview, MarketToken } from "./types";
 
 /**
@@ -11,6 +12,7 @@ import type { Candle, MarketOverview, MarketToken } from "./types";
  *
  * We cache for 20s server-side so visitors never fan out to Montra directly.
  * Nothing here is ever fabricated: on failure the caller gets `unavailable`.
+ * Registry tokens that aren't Montra launches (`market` set) use Dexscreener (./dexscreener.ts).
  */
 
 export const MONTRA_API = process.env.MARKET_DATA_API_URL ?? "https://api.montramarkets.xyz";
@@ -90,18 +92,23 @@ export async function fetchOverview(): Promise<MarketOverview> {
     stage: t.graduation?.stage ?? null,
   });
 
-  // Registry tokens that fell out of the top 100 are fetched individually.
-  const missing = REGISTRY.filter((r) => !byAddr.has(r.address.toLowerCase()));
-  const extra = await Promise.all(
-    missing.map(async (r) => {
-      try {
-        return TokenSchema.parse(await getJson(`/api/tokens/${r.address}`));
-      } catch {
-        return null;
-      }
-    }),
-  );
+  // Registry tokens that fell out of the top 100 are fetched individually. Tokens that aren't
+  // Montra launches come from their own pair on Dexscreener instead.
+  const missing = REGISTRY.filter((r) => !r.market && !byAddr.has(r.address.toLowerCase()));
+  const [extra, external] = await Promise.all([
+    Promise.all(
+      missing.map(async (r) => {
+        try {
+          return TokenSchema.parse(await getJson(`/api/tokens/${r.address}`));
+        } catch {
+          return null;
+        }
+      }),
+    ),
+    Promise.all(REGISTRY.filter((r) => r.market).map(fetchDexscreenerToken)),
+  ]);
   for (const e of extra) if (e) byAddr.set(e.address.toLowerCase(), e);
+  const externalByAddr = new Map(external.filter((x): x is MarketToken => !!x).map((x) => [x.address, x]));
 
   return {
     source: "montra",
@@ -110,6 +117,8 @@ export async function fetchOverview(): Promise<MarketOverview> {
     hypeUsd: hype?.usd ?? null,
     hypeUsdAt: hype?.usdAt ?? null,
     registry: REGISTRY.map((r) => {
+      const ext = externalByAddr.get(r.address.toLowerCase());
+      if (ext) return ext;
       const m = byAddr.get(r.address.toLowerCase());
       return m ? toMarket(m) : null;
     }).filter((x): x is MarketToken => !!x),

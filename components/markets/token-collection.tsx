@@ -3,8 +3,7 @@
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { useRef } from "react";
 import { RARITY_META } from "@/config/machine";
-import { EXTERNAL } from "@/config/site";
-import { REGISTRY } from "@/config/tokens";
+import { REGISTRY, tokenMarket } from "@/config/tokens";
 import { useMarketMap } from "@/hooks/use-market";
 import { useInventoryView } from "@/hooks/use-inventory";
 import { cn, formatInt, formatPct, formatUsd, trendOf } from "@/lib/utils";
@@ -69,11 +68,11 @@ export function TokenCollection() {
                   </span>
                 </div>
                 <a
-                  href={EXTERNAL.montraToken(t.address)}
+                  href={tokenMarket(t.address).url}
                   target="_blank"
                   rel="noreferrer"
                   className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center text-fg-2 transition-colors hover:text-fg"
-                  aria-label={`${t.symbol} market on Montra`}
+                  aria-label={`${t.symbol} market on ${tokenMarket(t.address).name}`}
                 >
                   <ArrowUpRight size={14} />
                 </a>

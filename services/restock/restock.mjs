@@ -20,8 +20,11 @@
  *   - only buys tokens already listed in the machine — it can't add new ones
  *   - the key holds RESTOCKER_ROLE: it cannot withdraw inventory, change odds or move escrow
  *
- * KNTQ-quoted tokens (MONTRA, BLOB) need KNTQ in this wallet — there is no HYPE→KNTQ pool on
- * Elysium. Without KNTQ they are skipped and reported.
+ * KNTQ-quoted tokens (MONTRA, BLOB, Melyon) need KNTQ in this wallet — there is no HYPE→KNTQ
+ * pool on Elysium. Without KNTQ they are skipped and reported.
+ *
+ * Tokens that aren't Montra launches (Melyon) are bought only through the pool allowlisted for
+ * them in pools.mjs, via the same LaunchRouter.
  *
  * Flags: --once (one run, then exit) · --dry-run (quote and plan, send nothing)
  */
@@ -31,6 +34,7 @@ import { fileURLToPath } from "node:url";
 import { createPublicClient, createWalletClient, defineChain, erc20Abi, formatEther, formatUnits, http, parseEther, stringToHex, zeroAddress } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { decryptKeystore } from "../revealer/keystore.mjs";
+import { extraPool } from "./pools.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const abi = (n) => JSON.parse(readFileSync(join(here, "abis", `${n}.json`), "utf8"));
@@ -148,19 +152,28 @@ export async function runOnce(ctx) {
     let have = await pub.readContract({ address: w.token, abi: erc20Abi, functionName: "balanceOf", args: [me] });
 
     if (have < need) {
-      const view = await pub.readContract({ address: lens, abi: lensAbi, functionName: "tokenView", args: [w.token] });
-      const known = await pub.readContract({ address: MONTRA_REGISTRY, abi: registryAbi, functionName: "isKnownHook", args: [view.key.hooks] });
-      if (!known) {
-        summary.skipped.push({ sym, why: "pool hook not recognised by Montra registry" });
-        return;
+      // Montra launches: pool from LaunchLens, hook checked against the Montra registry.
+      // Anything else: only an explicitly allowlisted pool (pools.mjs).
+      let key, zeroForOne, quoteToken;
+      const extra = extraPool(w.token);
+      if (extra) {
+        ({ key, zeroForOne, quoteToken } = extra);
+      } else {
+        const view = await pub.readContract({ address: lens, abi: lensAbi, functionName: "tokenView", args: [w.token] });
+        const known = await pub.readContract({ address: MONTRA_REGISTRY, abi: registryAbi, functionName: "isKnownHook", args: [view.key.hooks] });
+        if (!known) {
+          summary.skipped.push({ sym, why: "pool hook not recognised by Montra registry" });
+          return;
+        }
+        key = view.key;
+        zeroForOne = view.config.quoteIsCurrency0; // buying the token spends the quote
+        quoteToken = zeroForOne ? view.key.currency0 : view.key.currency1;
       }
-      const zeroForOne = view.config.quoteIsCurrency0; // buying the token spends the quote
-      const quoteToken = zeroForOne ? view.key.currency0 : view.key.currency1;
       const native = quoteToken === zeroAddress;
       const missing = need - have;
 
       // size the input: probe, scale, re-quote (the quote is exactly what the swap pays)
-      const quote = async (amountIn) => (await pub.simulateContract({ address: router, abi: routerAbi, functionName: "quoteExactIn", args: [view.key, zeroForOne, amountIn], account: me })).result;
+      const quote = async (amountIn) => (await pub.simulateContract({ address: router, abi: routerAbi, functionName: "quoteExactIn", args: [key, zeroForOne, amountIn], account: me })).result;
       const probe = native ? parseEther("0.001") : 10n ** 16n;
       const out0 = await quote(probe);
       if (out0 === 0n) {
@@ -214,7 +227,7 @@ export async function runOnce(ctx) {
           address: router,
           abi: routerAbi,
           functionName: "swapExactIn",
-          args: [{ key: view.key, zeroForOne, amountIn, minAmountOut: minOut, recipient: me, deadline: BigInt(Math.floor(Date.now() / 1000) + 300) }],
+          args: [{ key, zeroForOne, amountIn, minAmountOut: minOut, recipient: me, deadline: BigInt(Math.floor(Date.now() / 1000) + 300) }],
           value: native ? amountIn : 0n,
         },
         `${sym} swap`,

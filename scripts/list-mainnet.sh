@@ -1,5 +1,7 @@
 #!/bin/zsh
-# LAUNCH.md step 2 — list Montra's top 15 as rewards (no deposits; the keeper funds them).
+# LAUNCH.md step 2 — list every reward in rewards.json (no deposits; the keeper funds them).
+# Idempotent: rewards already listed with the same token, rarity and amount are skipped, so a
+# re-run lists only new entries (e.g. Melyon, 2026-11-30).
 # Foundry asks for the lychee-deployer password.
 set -euo pipefail
 cd "$(dirname "$0")/.."

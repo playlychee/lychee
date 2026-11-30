@@ -8,7 +8,7 @@
    └─ /fairness verifier (lib/fairness/onchain.ts) ─ event + state reads ─► Elysium RPC
 
  Next.js server (route handlers, no database) ─────────────────────────────────
-   /api/market        Montra API adapter, zod-validated, "use cache" 20 s
+   /api/market        Montra API adapter (+ Dexscreener for non-Montra rewards), zod-validated, "use cache" 20 s
    /api/market/candles/[addr]   registry tokens only (not an open proxy), rate-limited
    /api/network       eth_chainId + eth_blockNumber, chain-ID check
    /api/protocol      LycheeMachine.stats()  → or honest "pre-launch"

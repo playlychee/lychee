@@ -17,6 +17,8 @@ contract NullRandomness is IRandomnessProvider {
 ///
 /// Skipped when ELYSIUM_FORK_RPC is unset. Holders come from contracts/script/fork-holders.json.
 contract RewardTokensFork is Test {
+    address constant POOL_MANAGER = 0xE2e105d3F7209A9DA11f83cCf3E7398a753823F1;
+
     struct Reward {
         uint256 amountPerPull;
         uint256 capsules;
@@ -51,6 +53,8 @@ contract RewardTokensFork is Test {
             require(holder != address(0), string.concat("no holder for ", r.symbol));
 
             uint256 amount = r.amountPerPull * 2;
+            // Holders move tokens; the Uniswap v4 PoolManager holds every pooled token.
+            if (IERC20(r.token).balanceOf(holder) < amount) holder = POOL_MANAGER;
             vm.prank(holder);
             IERC20(r.token).transfer(address(this), amount);
             uint256 got = IERC20(r.token).balanceOf(address(this));

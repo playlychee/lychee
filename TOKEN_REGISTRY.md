@@ -7,14 +7,14 @@ Source of truth: [`config/tokens.ts`](config/tokens.ts). Re-verify any time with
 | Set | Meaning | Count (2026-11-27) |
 |---|---|---|
 | **Discovered** | Any token the Montra API returns for Elysium | ~110,000 (`/api/tokens` total) |
-| **Approved** | Verified by contract address and listed in the live machine | 15 |
+| **Approved** | Verified by contract address and listed in the live machine | 16 (top 15 + Melyon) |
 | **Funded** | Deposited in the deployed `LycheeMachine` — the only tokens that can ever be won | read live onchain (`/pool`, `pnpm ops`) |
 
 The UI labels each set explicitly (`/pool`). "Approved" is not an endorsement and not financial advice.
 
 ## Approved tokens — Montra top 15 by market cap (snapshot 2026-11-28)
 
-The owner's rule: the gacha holds exactly Montra's top 15, nothing else. The list is a fixed snapshot so a token pumped for a day can't enter automatically; refresh it deliberately with `pnpm sync:top15 --write`. Rarity by rank: #1–2 Legendary, #3–6 Rare, #7–15 Common. Per-capsule quantities are sized from live prices to ≈ $3.40 / $0.85 / $0.30, which gives an average payout of ≈ 94% of a 0.01 HYPE pull at snapshot prices. All are Montra launches. `symbol()` and `decimals()` were read onchain, and each pool's hook was checked against the Montra registry (`isKnownHook`).
+The owner's rule: the gacha holds Montra's top 15, plus tokens the owner adds deliberately (see *Owner additions* below). The list is a fixed snapshot so a token pumped for a day can't enter automatically; refresh it deliberately with `pnpm sync:top15 --write`. Rarity by rank: #1–2 Legendary, #3–6 Rare, #7–15 Common. Per-capsule quantities are sized from live prices to ≈ $3.40 / $0.85 / $0.30, which gives an average payout of ≈ 94% of a 0.01 HYPE pull at snapshot prices. All are Montra launches. `symbol()` and `decimals()` were read onchain, and each pool's hook was checked against the Montra registry (`isKnownHook`).
 
 | # | Symbol | Name | Address | Dec | Quote | Rarity | Qty / capsule | Launch capsules |
 |---|---|---|---|---|---|---|---|---|
@@ -34,17 +34,34 @@ The owner's rule: the gacha holds exactly Montra's top 15, nothing else. The lis
 | 14 | TESTICLES | TESTICLES | `0x236feecd909ff562e775318c77781f4946c33b3b` | 18 | HYPE | Common | 1,400,000 | 3 |
 | 15 | KLASH | Klash | `0x13d3fdfb6ff58c79bc8821ab9a7700b78a319373` | 18 | HYPE | Common | 1,600 | 3 |
 
-MONTRA and BLOB are quoted in KNTQ (`0xe45a355d9e9cad2ad85f2d03e3ee3102a036acf0`). There is no HYPE→KNTQ pool on Elysium, so automated restocking needs KNTQ in the ops wallet for those two.
+## Owner additions
+
+Kept in `ADDITIONS` in `config/tokens.ts`; `pnpm sync:top15 --write` never touches them.
+
+| Symbol | Name | Address | Dec | Quote | Rarity | Qty / capsule | Launch capsules | Added |
+|---|---|---|---|---|---|---|---|---|
+| Melyon | Melyon | `0x2449631e56494cfd6b54486cfaeefb2e6473cf05` | 18 | KNTQ | Common | 1,800 | 3 | 2026-11-30, owner request |
+
+**Melyon** is not a Montra launch. Its address comes from the Dexscreener pair the owner linked (`0xbb1184dc…6ac97`). Its only pool is Uniswap v4 against KNTQ, with a hook that is not in the Montra registry. Because of that:
+- the site takes its market data (price, image, 24h volume) from Dexscreener for that exact pair and links its market to Dexscreener;
+- the restock service buys it only through that pool, which is allowlisted in `services/restock/pools.mjs` (the key must hash to the pool id);
+- it needs KNTQ in the ops wallet, like MONTRA and BLOB. About 3.6 KNTQ buys its 3 capsules (fork rehearsal, 2026-11-30).
+
+1,800 per capsule ≈ $0.31 at $0.000171 (Dexscreener, 2026-11-30), the common tier's target. It moved +3,500% in the 24h before it was added, so its value per capsule may drift a long way; resize the listing if it does.
+
+## KNTQ-quoted tokens
+
+MONTRA, BLOB and Melyon are quoted in KNTQ (`0xe45a355d9e9cad2ad85f2d03e3ee3102a036acf0`). There is no HYPE→KNTQ pool on Elysium, so automated restocking needs KNTQ in the ops wallet for those three. On a fork (2026-11-30), filling all three from empty took ≈ 37 KNTQ: MONTRA ≈ 25, BLOB ≈ 8.4, Melyon ≈ 3.6.
 
 ## Verification status per check
 
 | Check | Status |
 |---|---|
-| Contract address from official source (Montra API) | ✓ all 15 |
-| `symbol()` / `decimals()` onchain | ✓ all 15 (`pnpm verify:tokens`) |
-| Active market with 24h volume and holders | ✓ all 15 (see script output) |
+| Contract address from official source | ✓ top 15 via Montra API; Melyon via its Dexscreener pair (base token) |
+| `symbol()` / `decimals()` onchain | ✓ all 16 (`pnpm verify:tokens`) |
+| Active market with 24h volume and holders | ✓ all 16 (see script output; Dexscreener doesn't publish Melyon's holder count) |
 | Artwork source | Montra `imageUrl` (Montra metadata API or IPFS gateways); rendered with a monogram fallback, `referrerPolicy=no-referrer` |
-| Transfer behaviour (fee-on-transfer, rebasing, blocklist, pausable, hooks) | ✓ all 15: exact transfers into the machine (`addInventory` exact-amount check) and out (`withdrawInventory`, `claim`) on a mainnet fork. See `contracts/test/fork/RewardTokensFork.t.sol` and `scripts/fork-rehearsal.mjs`. |
+| Transfer behaviour (fee-on-transfer, rebasing, blocklist, pausable, hooks) | ✓ all 16 (Melyon added 2026-11-30): exact transfers into the machine (`addInventory` exact-amount check) and out (`withdrawInventory`, `claim`) on a mainnet fork. See `contracts/test/fork/RewardTokensFork.t.sol` and `scripts/fork-rehearsal.mjs`. |
 | Impersonation | Symbols can be copied on Montra; only the addresses above are trusted. MONTRA's address matches the Montra registry onchain. |
 
 ## Considered and excluded

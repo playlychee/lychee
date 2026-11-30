@@ -1,6 +1,7 @@
 /**
  * Re-syncs the token registry (config/tokens.ts) to Montra's current top 15 by market cap.
  * Run it only when you choose to refresh the list — the registry is a fixed snapshot.
+ * Rewrites only the TOP15 array; owner additions (ADDITIONS) are left as they are.
  *
  *   node scripts/sync-top15.mjs            # preview
  *   node scripts/sync-top15.mjs --write    # rewrite config/tokens.ts
@@ -52,9 +53,9 @@ for (const r of rows) console.log(`#${String(r.rank).padStart(2)} ${r.symbol.pad
 if (write) {
   const p = "config/tokens.ts";
   const src = readFileSync(p, "utf8");
-  const start = src.indexOf("export const REGISTRY: RegistryToken[] = [");
+  const start = src.indexOf("export const TOP15: RegistryToken[] = [");
   const end = src.indexOf("];", start) + 2;
-  const body = ["export const REGISTRY: RegistryToken[] = ["];
+  const body = ["export const TOP15: RegistryToken[] = ["];
   for (const tier of ["legendary", "rare", "common"]) {
     body.push(`  // ${tier[0].toUpperCase()}${tier.slice(1)}`);
     for (const r of rows.filter((x) => x.rarity === tier)) {
@@ -66,7 +67,7 @@ if (write) {
   body.push("];");
   const stamp = `Montra top 15 by market cap, snapshot ${new Date().toISOString().slice(0, 10)}`;
   let out = src.slice(0, start) + body.join("\n") + src.slice(end);
-  out = out.replace(/\/\/ SNAPSHOT:.*\n/, "").replace("export const REGISTRY: RegistryToken[] = [", `// SNAPSHOT: ${stamp}\nexport const REGISTRY: RegistryToken[] = [`);
+  out = out.replace(/\/\/ SNAPSHOT:.*\n/, "").replace("export const TOP15: RegistryToken[] = [", `// SNAPSHOT: ${stamp}\nexport const TOP15: RegistryToken[] = [`);
   writeFileSync(p, out);
   console.log(`\nwrote ${p} (${stamp})`);
 }

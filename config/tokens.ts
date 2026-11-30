@@ -3,7 +3,8 @@
  *
  * Three distinct sets — never conflate them in the UI:
  *   1. DISCOVERED  — any token returned by the ecosystem market data provider.
- *   2. APPROVED    — the list below: Montra's top 15, verified by contract address.
+ *   2. APPROVED    — the list below: Montra's top 15 plus owner additions, verified by
+ *                    contract address.
  *   3. FUNDED      — approved tokens actually deposited in the deployed Lychee
  *                    machine contract. Read onchain only.
  *
@@ -15,6 +16,7 @@
  */
 
 import type { Rarity } from "./machine";
+import { EXTERNAL } from "./site";
 
 export interface RegistryToken {
   address: `0x${string}`;
@@ -31,12 +33,14 @@ export interface RegistryToken {
     onchainDecimals: true;
     transferBehaviour: false;
   };
+  /** Its market, when it isn't a Montra launch (Montra's API and token pages don't know it). */
+  market?: { name: "Dexscreener"; url: string };
 }
 
 const v = { onchainSymbol: true, onchainDecimals: true, transferBehaviour: false } as const;
 
 // SNAPSHOT: Montra top 15 by market cap, snapshot 2026-11-28
-export const REGISTRY: RegistryToken[] = [
+export const TOP15: RegistryToken[] = [
   // Legendary
   { address: "0x063f7cc5339f92a5fd7baf3d22233044fda1f327", symbol: "MONTRA", name: "Montra", decimals: 18, quote: "KNTQ", rarity: "legendary", quantity: 200, verified: v },
   { address: "0xd12609ddb1cd18280c7c14fb2cb5091cfea37f2d", symbol: "LiquidV", name: "LiquidV", decimals: 18, quote: "HYPE", rarity: "legendary", quantity: 1_000, verified: v },
@@ -57,8 +61,27 @@ export const REGISTRY: RegistryToken[] = [
   { address: "0x13d3fdfb6ff58c79bc8821ab9a7700b78a319373", symbol: "KLASH", name: "Klash", decimals: 18, quote: "HYPE", rarity: "common", quantity: 1_600, verified: v },
 ];
 
+/**
+ * Added by the owner outside the top-15 snapshot; `pnpm sync:top15 --write` leaves these alone.
+ *
+ * Melyon (added 2026-11-30): not a Montra launch. Address from its Dexscreener pair; symbol and
+ * decimals read onchain. Its only pool is Uniswap v4 against KNTQ (pool id 0xbb1184dc…6ac97),
+ * which the restock service buys through by explicit allowlist (services/restock/pools.mjs).
+ */
+export const ADDITIONS: RegistryToken[] = [
+  { address: "0x2449631e56494cfd6b54486cfaeefb2e6473cf05", symbol: "Melyon", name: "Melyon", decimals: 18, quote: "KNTQ", rarity: "common", quantity: 1_800, verified: v, market: { name: "Dexscreener", url: "https://dexscreener.com/elysium/0xbb1184dc4ad6a043722b5614e31a594372ed93c858a72edd3110af635e56ac97" } },
+];
+
+export const REGISTRY: RegistryToken[] = [...TOP15, ...ADDITIONS];
+
 export const REGISTRY_BY_ADDRESS = new Map(REGISTRY.map((t) => [t.address.toLowerCase(), t]));
 
 export function registryToken(address: string) {
   return REGISTRY_BY_ADDRESS.get(address.toLowerCase());
+}
+
+/** Where to view or buy a reward token: its own market if it has one, otherwise Montra. */
+export function tokenMarket(address: string) {
+  const m = registryToken(address)?.market;
+  return m ?? { name: "Montra" as const, url: EXTERNAL.montraToken(address) };
 }

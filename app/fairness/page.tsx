@@ -180,7 +180,7 @@ export default function FairnessPage() {
             </dl>
           </div>
           <div className="card p-6">
-            <div className="panel-title">Reward tokens · Montra top 15</div>
+            <div className="panel-title">Reward tokens · Montra top 15 + Melyon</div>
             <ul className="mt-4 flex flex-col">
               {REGISTRY.map((t) => (
                 <li key={t.address} className="flex items-center justify-between gap-3 border-b border-line/60 py-2 text-[13px] last:border-0">
